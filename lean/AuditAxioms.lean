@@ -1,0 +1,14 @@
+import BmoPAttainment
+
+#print axioms BmoPAttainment.algebraic_root_bound_nat
+#print axioms BmoPAttainment.algebraic_root_bound_homog
+#print axioms BmoPAttainment.subfact_two
+#print axioms BmoPAttainment.subfact_four
+#print axioms BmoPAttainment.subfact_six
+#print axioms BmoPAttainment.subfact_eight
+#print axioms BmoPAttainment.subfact_two_step_recurrence
+#print axioms BmoPAttainment.discrete_shift_identity
+#print axioms BmoPAttainment.discrete_summation_by_parts_eq
+#print axioms BmoPAttainment.discrete_summation_by_parts_nonneg
+#print axioms BmoPAttainment.bellman_w3_cancellation
+#print axioms BmoPAttainment.bellman_defect_prefactor_pos

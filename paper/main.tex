@@ -1,0 +1,944 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\BMO}{\mathrm{BMO}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\avg}[2]{\langle #1 \rangle_{#2}}
+\newcommand{\ve}{\varepsilon}
+\newcommand{\bcr}{\overline{w}}
+\newcommand{\acr}{\overline{v}}
+
+\title[Weak-Type John-Nirenberg Attainment in \texorpdfstring{$\BMO^p$}{BMOp}]{Attainment of the Exact John-Nirenberg Constant in \texorpdfstring{$\BMO^p$}{BMOp} for All \texorpdfstring{$p \ge 1$}{p >= 1} and the Structural Obstruction to \texorpdfstring{$A_\infty$}{A-infinity} Bellman Duality}
+
+\author{Lluis Eriksson}
+\address{Independent Researcher, Spain}
+\email{contact@airr.science}
+
+\subjclass[2020]{Primary 42B35; Secondary 42A05, 46E30, 49K20}
+\keywords{BMO, John-Nirenberg inequality, weak-type attainment, Riesz rising sun lemma, Bellman functions, $A_\infty$ weights}
+
+\begin{document}
+
+\begin{abstract}
+We resolve the open conjecture of Slavin and Vasyunin (\emph{St.\ Petersburg Math.\ J.}\ 28, 2017; arXiv:1601.03848) by proving that for every $p > 2$, the exact John-Nirenberg constant $\ve_0(p)$ of $\BMO^p((0,1))$ is attained in the weak-type John-Nirenberg inequality. Our argument is completely Bellman-free and applies uniformly to all $p \ge 1$. Starting from a modified one-sided Riesz rising sun decomposition with exact component averages, we pass via conditional expectation with respect to the sunrise height function to a canonical one-variable $L^p$-oscillation constraint on $(0,1]$, change variables to the exponential half-line, and combine shift-averaged Jensen convexity with an exact integration-by-parts sign cancellation governed by the strictly increasing dual kernel $\Phi_p(r) = e^r \int_r^\infty |z-1|^{p-2}(z-1)e^{-z}\,dz$. For every $p \ge 1$, every finite interval $Q \subset \R$, every nonconstant $\varphi \in \BMO^p(Q)$, every subinterval $J \subseteq Q$, and every $\lambda \ge 0$, setting $Y = \ve_0(p)\lambda/\|\varphi\|_{\BMO^p(Q)}$, we obtain the explicit non-asymptotic estimate
+\[
+\frac{1}{|J|}\bigl|\{t \in J : \varphi(t) - \avg{\varphi}{J} \ge \lambda\}\bigr|
+\le \min\Bigl\{1,\; e^{2p} e^{-Y},\; \exp\bigl(-(Y^p - p B_p Y^{p-1})_+^{1/p}\bigr)\Bigr\},
+\]
+where $B_p = \inf_{c \in \R}\|\Phi_p - c\|_{L^{p'}(\R_+, e^{-r}dr)} / \ve_0(p)^{p-1} < \infty$. In particular, the asymptotic prefactor $e^{B_p}$ stays finite at $p = 1$ (giving $e^{1 - 1/e}$), recovers the exact sharp Vasyunin-Volberg constant $e$ at $p = 2$, and obeys $B_p \le (1 - e^{-1} + o(1))p$ as $p \to \infty$. As corollaries, we obtain a unified Bellman-free proof of the exact constant $\ve_0(p)$ and the sharp Garnett-Jones distance bound for all $p \ge 1$, together with explicit sharp-pole bounds for the integral John-Nirenberg constant $C(\ve, p)$ when $p > 2$. Finally, we prove an exact asymptotic expansion for the Slavin-Vasyunin $A_\infty$ lower Bellman function $\mathbf{b}_{p,C}(0,C)$ as $C \to \infty$:
+\[
+\mathbf{b}_{p,C}(0,C) = \bigl(\ve_0(p)\xi\bigr)^p - \frac{2p(p-2)}{3e(p+1)}\,\Gamma(p)^{\frac{p+1}{p-2}}\,(1-\xi)^{\frac{p+1}{p-2}} + o\bigl((1-\xi)^{\frac{p+1}{p-2}}\bigr),
+\]
+rigorously demonstrating why the single-interval $A_\infty$ duality strategy of Slavin (2015) fails for every $p > 2$ with an unavoidable $\lambda^{(p-2)/(p+1)}$ prefactor loss. All exact rational bounds, symbolic cancellations, and discrete algebraic pillars are independently certified via zero-float rational interval arithmetic, 60-digit precision cross-checks, and constructive \texttt{Init}-only Lean~4.36.0 formalization.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}
+\label{sec:intro}
+
+For a finite open interval $Q \subset \R$ and a locally integrable real-valued function $\varphi \in L^1(Q)$, denote its average on any subinterval $J \subseteq Q$ by $\avg{\varphi}{J} = |J|^{-1} \int_J \varphi(t)\,dt$. For each $p \in [1, \infty)$, the $p$-based $\BMO$ seminorm on $Q$ is defined by
+\begin{equation}
+\label{eq:bmop-def}
+\|\varphi\|_{\BMO^p(Q)} := \sup_{\text{interval } J \subseteq Q} \Bigl(\frac{1}{|J|} \int_J \bigl|\varphi(t) - \avg{\varphi}{J}\bigr|^p\,dt\Bigr)^{1/p}.
+\end{equation}
+The celebrated John-Nirenberg theorem~\cite{jn} asserts that functions in $\BMO(Q)$ have exponentially decaying distribution functions: for each $p \ge 1$ there exist constants $c_0 > 0$ and $K < \infty$ such that for every interval $Q$, every $\varphi \in \BMO^p(Q)$ with $\|\varphi\|_{\BMO^p(Q)} > 0$, every subinterval $J \subseteq Q$, and every $\lambda \ge 0$,
+\begin{equation}
+\label{eq:jn-weak}
+\frac{1}{|J|}\bigl|\{t \in J : |\varphi(t) - \avg{\varphi}{J}| \ge \lambda\}\bigr| \le K \exp\biggl(-\frac{c_0 \lambda}{\|\varphi\|_{\BMO^p(Q)}}\biggr).
+\end{equation}
+Equivalently, in integral form, there is a critical threshold $\ve_0(p) > 0$ (the \emph{John-Nirenberg constant} of $\BMO^p$ on an interval) such that for every $\ve \in [0, \ve_0(p))$ there exists a smallest finite constant $C(\ve, p)$ satisfying
+\begin{equation}
+\label{eq:jn-int}
+\avg{e^{\varphi}}{J} \le C(\ve, p) e^{\avg{\varphi}{J}}
+\qquad \text{whenever } \|\varphi\|_{\BMO^p(Q)} \le \ve.
+\end{equation}
+In other words, $\ve_0(p)$ is the supremum of all exponents $c_0$ for which \eqref{eq:jn-weak} holds with some finite prefactor $K = K(c_0, p)$. A subtle and fundamental question is whether this critical exponent $\ve_0(p)$ is actually \emph{attained} in the weak-type inequality \eqref{eq:jn-weak}, that is, whether \eqref{eq:jn-weak} holds with $c_0 = \ve_0(p)$ itself and a finite constant $K = K(p)$ independent of $\varphi$, $J$, and $\lambda$.
+
+The determination of $\ve_0(p)$ and its weak-type attainment on intervals has a rich history over more than three decades. Korenovskii~\cite{korenovsky} established $\ve_0(1) = 2/e$ and weak-type attainment for $p = 1$ via equimeasurable rearrangements, and Lerner~\cite{lerner} later gave a short stopping-time proof yielding sharp constants for $p = 1$. For $p = 2$, Slavin and Vasyunin~\cite{sv} solved the integral-form Bellman problem to obtain $\ve_0(2) = 1$ and $C(\ve, 2) = e^{-\ve}/(1-\ve)$, while Vasyunin and Volberg~\cite{vv} determined the exact weak-type Bellman function for $\BMO^2$, proving \eqref{eq:jn-weak} at $c_0 = \ve_0(2) = 1$ with the sharp constant $K(2) = e$ (for one-sided tails, and $2e$ for two-sided tails in the asymptotic regime). Extending the Bellman method beyond $p = 2$ required passing to the dual $A_\infty$ domain $\Omega_C = \{(x_1, x_2) \in \R^2 : e^{x_1} \le x_2 \le C e^{x_1}\}$ and computing the lower Bellman function
+\begin{equation}
+\label{eq:bellman-def}
+\mathbf{b}_{p,C}(x) := \inf\Bigl\{\avg{|\varphi|^p}{Q} : \avg{\varphi}{Q} = x_1,\; \avg{e^\varphi}{Q} = x_2,\; [e^\varphi]_{A_\infty(Q)} \le C\Bigr\},
+\end{equation}
+where $[w]_{A_\infty(Q)} := \sup_{J \subseteq Q} \avg{w}{J} e^{-\avg{\log w}{J}}$. Using this duality, Slavin~\cite{slavin2015} proved that for all $p \in [1, 2]$,
+\begin{equation}
+\label{eq:eps0-def}
+\ve_0(p) = \biggl[\frac{p}{e}\biggl(\Gamma(p) - \int_0^1 t^{p-1} e^t\,dt\biggr) + 1\biggr]^{1/p} = \biggl(\int_0^\infty |z - 1|^p e^{-z}\,dz\biggr)^{1/p},
+\end{equation}
+and deduced weak-type attainment for $p \in (1, 2]$ with prefactor $(p-1)^{-1/(2-p)}$ (which blows up as $p \to 1^+$). Subsequently, Slavin and Vasyunin~\cite{sv2017} constructed an intricate four-regime Bellman function (combining tangential foliations, an affine transition strip, and a chordal cup) to prove that the exact same formula \eqref{eq:eps0-def} holds for all $p > 2$. However, their duality argument failed to establish weak-type attainment for $p > 2$, and they stated explicitly in~\cite[Section~1]{sv2017}:
+\begin{quote}
+\emph{``It was shown in \cite{slavin2015} that the constant $\ve_0(p)$ is attained in the weak-type John-Nirenberg inequality for $1 < p \le 2$ (the case $p=1$ was treated in \cite{korenovsky} and \cite{lerner}, while the case $p=2$ had been previously addressed in \cite{vv}). However, the method used to show this fact for $p \le 2$ fails for $p > 2$, and we do not actually know if the constant is attained (though we conjecture that it is).''}
+\end{quote}
+They also remarked that, unlike the case $1 < p \le 2$ where $C(\ve, p) = e^{-\ve/\ve_0(p)}/(1 - \ve/\ve_0(p))$ near $\ve_0(p)$, no usable explicit estimate for $C(\ve, p)$ was known for $p > 2$.
+
+The purpose of this paper is threefold: first, to prove the Slavin-Vasyunin attainment conjecture completely for all $p > 2$ via a unified, Bellman-free argument valid simultaneously for all $p \ge 1$; second, to derive explicit sharp-pole bounds for $C(\ve, p)$ and exact properties of the resulting dual constants; and third, to establish the exact asymptotic obstruction showing quantitatively why the $A_\infty$ Bellman duality method breaks down for every $p > 2$.
+
+To state our main result, define for $p \ge 1$ and $r \ge 0$ the dual kernel
+\begin{equation}
+\label{eq:Phi-def}
+\Phi_p(r) := e^r \int_r^\infty |z - 1|^{p-2}(z - 1) e^{-z}\,dz,
+\end{equation}
+with the convention $|z - 1|^{-1}(z - 1) := \operatorname{sgn}(z - 1)$ when $p = 1$. Let $p' = p/(p-1)$ for $p > 1$ and $p' = \infty$ for $p = 1$, and define
+\begin{equation}
+\label{eq:Ap-Bp-def}
+A_p := \inf_{c \in \R} \|\Phi_p - c\|_{L^{p'}(\R_+, e^{-r}dr)}, \qquad B_p := \frac{A_p}{\ve_0(p)^{p-1}},
+\end{equation}
+where $\R_+ = [0, \infty)$ and $\|g\|_{L^{p'}(\R_+, e^{-r}dr)} = (\int_0^\infty |g(r)|^{p'} e^{-r}\,dr)^{1/p'}$ for $p' < \infty$.
+
+\begin{theorem}[Complete resolution of the Slavin-Vasyunin conjecture for all $p \ge 1$]
+\label{thm:main}
+Let $p \in [1, \infty)$, let $Q \subset \R$ be a finite interval, and let $\varphi \in \BMO^p(Q)$ with $\|\varphi\|_{\BMO^p(Q)} > 0$. Then $B_p < \infty$, and for every subinterval $J \subseteq Q$ and every $\lambda \ge 0$, setting $Y := \ve_0(p)\lambda / \|\varphi\|_{\BMO^p(Q)}$,
+\begin{equation}
+\label{eq:main-onesided}
+\frac{1}{|J|}\bigl|\{t \in J : \varphi(t) - \avg{\varphi}{J} \ge \lambda\}\bigr|
+\le \min\Bigl\{1,\; e^{2p} e^{-Y},\; \exp\bigl(-(Y^p - p B_p Y^{p-1})_+^{1/p}\bigr)\Bigr\}.
+\end{equation}
+Consequently, for every $\lambda \ge 0$,
+\begin{equation}
+\label{eq:main-global}
+\frac{1}{|J|}\bigl|\{t \in J : \varphi(t) - \avg{\varphi}{J} \ge \lambda\}\bigr|
+\le \min(e^{2p}, e^{p B_p})\, e^{-Y},
+\end{equation}
+and the two-sided distribution function satisfies the same estimate with an additional factor of $2$, namely
+\begin{equation}
+\label{eq:main-twosided}
+\frac{1}{|J|}\bigl|\{t \in J : |\varphi(t) - \avg{\varphi}{J}| \ge \lambda\}\bigr|
+\le 2 \min(e^{2p}, e^{p B_p})\, \exp\biggl(-\frac{\ve_0(p)\lambda}{\|\varphi\|_{\BMO^p(Q)}}\biggr).
+\end{equation}
+In particular, $\ve_0(p)$ is attained in the weak-type John-Nirenberg inequality \eqref{eq:jn-weak} for every $p \ge 1$ (resolving the Slavin-Vasyunin conjecture for all $p > 2$). Furthermore, in the large-deviation regime $\lambda \to \infty$,
+\begin{equation}
+\label{eq:main-asymp}
+\limsup_{\lambda \to \infty} e^{Y}\,\frac{1}{|J|}\bigl|\{t \in J : \varphi(t) - \avg{\varphi}{J} \ge \lambda\}\bigr| \le e^{B_p}.
+\end{equation}
+\end{theorem}
+
+\begin{remark}[Sharpness and unified recovery of classical results]
+\label{rem:sharpness}
+The exponent $\ve_0(p)$ in Theorem~\ref{thm:main} is sharp for every $p \ge 1$: for $\varphi^*(t) = \log(1/t)$ on $Q = (0,1)$, one has $\|\varphi^*\|_{\BMO^p(Q)} = \ve_0(p)$, $\avg{\varphi^*}{Q} = 1$, and $|\{t \in (0,1) : \varphi^*(t) - 1 \ge \lambda\}| = e^{-1} e^{-\lambda} = e^{-1} e^{-Y}$ for all $\lambda \ge 0$. Thus Theorem~\ref{thm:main} simultaneously yields a self-contained, Bellman-free proof of the exact John-Nirenberg constant \eqref{eq:eps0-def} for all $p \ge 1$, unifying \cite{korenovsky,sv,slavin2015,sv2017}, as well as the sharp Garnett-Jones distance lower bound
+\begin{equation}
+\label{eq:gj-dist}
+\inf_{f \in L^\infty(Q)} \|\varphi - f\|_{\BMO^p(Q)} \ge \frac{\ve_0(p)}{\min\{\ve_\varphi, \ve_{-\varphi}\}}
+\end{equation}
+for all $p \ge 1$, where $\ve_\varphi = \sup\{\ve > 0 : e^{\ve \varphi} \in A_\infty(Q)\}$. Moreover, the asymptotic prefactor $e^{B_p}$ in \eqref{eq:main-asymp} equals $e^{1 - 1/e} \approx 1.8816$ at $p = 1$ (with no blow-up as $p \to 1^+$) and equals $e$ at $p = 2$, exactly matching the sharp Vasyunin-Volberg constant~\cite{vv}.
+\end{remark}
+
+Integrating \eqref{eq:main-onesided} via the layer-cake representation immediately resolves the lack of explicit integral-form bounds for $p > 2$ noted in~\cite{sv2017}.
+
+\begin{corollary}[Explicit sharp-pole integral John-Nirenberg constant for all $p \ge 1$]
+\label{cor:integral-C}
+For every $p \ge 1$ and every $\ve \in [0, \ve_0(p))$, the optimal integral John-Nirenberg constant $C(\ve, p)$ in \eqref{eq:jn-int} satisfies
+\begin{equation}
+\label{eq:C-explicit}
+\frac{e^{-\ve/\ve_0(p)}}{1 - \ve/\ve_0(p)} \le C(\ve, p) \le 1 + \frac{\min(e^{2p}, e^{p B_p})\,\ve/\ve_0(p)}{1 - \ve/\ve_0(p)},
+\end{equation}
+and its sharp-pole residue as $\ve \uparrow \ve_0(p)$ satisfies
+\begin{equation}
+\label{eq:C-residue}
+e^{-1} \le \liminf_{\ve \uparrow \ve_0(p)} \Bigl(1 - \frac{\ve}{\ve_0(p)}\Bigr) C(\ve, p)
+\le \limsup_{\ve \uparrow \ve_0(p)} \Bigl(1 - \frac{\ve}{\ve_0(p)}\Bigr) C(\ve, p) \le e^{B_p}.
+\end{equation}
+\end{corollary}
+
+Next, we record exact structural properties of $\ve_0(p)$ and $B_p$ across $p \in [1, \infty)$, including a curious exact connection between $\ve_0(p)^p$ at integer $p$ and derangement (subfactorial) numbers $!p := p!\sum_{j=0}^p (-1)^j/j!$.
+
+\begin{proposition}[Exact integer formulas and large-$p$ asymptotics of $\ve_0(p)$ and $B_p$]
+\label{prop:exact-props}
+The constants $\ve_0(p)$ and $B_p$ satisfy the following exact identities and bounds:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item For every integer $p \ge 1$,
+\[
+\ve_0(p)^p = \begin{cases}
+!p, & \text{if } p \text{ is even},\\[2pt]
+\dfrac{2\,p!}{e} - !p, & \text{if } p \text{ is odd}.
+\end{cases}
+\]
+In particular, $\ve_0(1) = 2/e$, $\ve_0(2) = 1$, $\ve_0(3)^3 = 12/e - 2$, $\ve_0(4)^4 = 9$, $\ve_0(5)^5 = 240/e - 44$, and $\ve_0(6)^6 = 265$.
+\item At $p = 1$, $B_1 = 1 - e^{-1}$. At $p = 2$, $\Phi_2(r) = r$ for all $r \ge 0$, $A_2 = 1$, and $B_2 = 1$.
+\item Let $B_p(0) := \|\Phi_p\|_{L^{p'}(\R_+, e^{-r}dr)} / \ve_0(p)^{p-1} \ge B_p$. Then
+\begin{equation}
+\label{eq:Bp-limit}
+\lim_{p \to \infty} \frac{B_p(0)}{p} = 1 - e^{-1}.
+\end{equation}
+\end{enumerate}
+\end{proposition}
+
+Finally, we explain quantitatively \emph{why} the $A_\infty$ Bellman approach of Slavin~\cite{slavin2015} succeeds for $1 < p \le 2$ and fails for every $p > 2$. For $C > 1$, let $\xi = \xi^+(C) \in (0, 1)$ and $\xi^- = \xi^-(C) < 0$ denote the unique positive and negative roots of $(1 - \xi)e^\xi = 1/C$. In~\cite{slavin2015}, Slavin proved two key facts: first, a sharp $p$-independent distribution bound for logarithms of $A_\infty^C$ weights,
+\begin{equation}
+\label{eq:slavin-t8}
+\frac{1}{|J|}\bigl|\{t \in J : \varphi(t) - \avg{\varphi}{J} \ge \lambda\}\bigr|
+\le \frac{\xi^+ e^{-\xi^-/\xi^+}}{\xi^+ - \xi^-}\, e^{-\lambda/\xi^+}
+\qquad (\lambda \ge -\xi^-,\; [e^\varphi]_{A_\infty(Q)} \le C),
+\end{equation}
+and second, for $p \in (1, 2]$ and $C \ge e^{p-2}/(p-1)$, the exact single-interval Bellman identity $\mathbf{b}_{p,C}(0, C) = (\ve_0(p)\xi^+(C))^p$. Rescaling $\varphi$ to $\beta\varphi$ with $\beta = \ve_0(p)\xi^+(C)$ cancels $\xi^+$ in the exponent of \eqref{eq:slavin-t8} at a fixed finite $C$, immediately yielding weak-type attainment for $1 < p \le 2$. In~\cite{sv2017}, Slavin and Vasyunin proved that for every $p > 2$ and every $C > C_0(p)$, $\mathbf{b}_{p,C}(0, C) = b_{p,C}(0, C)$ is given explicitly by a four-regime formula (reviewed in Section~\ref{sec:obstruction}). Our third main theorem gives the exact leading asymptotic defect between $b_{p,C}(0, C)$ and $(\ve_0(p)\xi)^p$ as $C \to \infty$.
+
+\begin{theorem}[Exact asymptotic obstruction to $A_\infty$ Bellman duality for $p > 2$]
+\label{thm:obstruction}
+Fix $p > 2$, let $C > C_0(p)$, and set $\xi = \xi^+(C) \in (0, 1)$ and $\delta = 1 - \xi$. As $C \to \infty$ (equivalently $\delta \downarrow 0$), Slavin and Vasyunin's exact lower Bellman function \eqref{eq:bellman-def} satisfies
+\begin{equation}
+\label{eq:bellman-defect}
+\mathbf{b}_{p,C}(0, C) = \bigl(\ve_0(p)\xi\bigr)^p - \kappa_p\,\delta^{\frac{p+1}{p-2}} + O_p\bigl(\delta^{\frac{p+2}{p-2}} + \delta^{\frac{p+1}{p-2} + 1}\bigr),
+\end{equation}
+where the leading defect coefficient is strictly positive and given in closed form by
+\begin{equation}
+\label{eq:kappa-p}
+\kappa_p := \frac{2p(p-2)}{3e(p+1)}\,\Gamma(p)^{\frac{p+1}{p-2}} > 0.
+\end{equation}
+Consequently:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item For every $p > 2$, there exists $C_1(p) \ge C_0(p)$ such that $\mathbf{b}_{p,C}(0, C)^{1/p} < \ve_0(p)\xi^+(C)$ strictly for all $C > C_1(p)$, in contrast to the exact equality $\mathbf{b}_{p,C}(0, C)^{1/p} = \ve_0(p)\xi^+(C)$ for $1 < p \le 2$ and $C \ge e^{p-2}/(p-1)$.
+\item Optimizing the single-interval $A_\infty$ duality bound $\beta^p \le \mathbf{b}_{p,C}(0, C)$ combined with \eqref{eq:slavin-t8} over $C > C_1(p)$ cannot yield a bounded prefactor as $\lambda \to \infty$; its best achievable tail bound incurs an unavoidable algebraic loss of order $\lambda^{\frac{p-2}{p+1}} e^{-\ve_0(p)\lambda}$.
+\end{enumerate}
+\end{theorem}
+
+The exponent $(p+1)/(p-2)$ in \eqref{eq:bellman-defect} diverges to $+\infty$ as $p \downarrow 2^+$, reflecting an infinite-order flat transition at $p = 2$ where the chordal cup $R_4$ and affine trolleybus $R_2$ of~\cite{sv2017} collapse into the uniform tangential foliation of~\cite{slavin2015}.
+
+\medskip
+\noindent\textbf{Structure of the paper.}
+Section~\ref{sec:sunrise} establishes the modified one-sided Riesz rising sun decomposition and the exact conditional-expectation reduction to the exponential half-line, including the self-contained linear growth bound $U(x+1) - U(x) \le e$. Section~\ref{sec:proof-main} proves the shift-averaging identity, the exponential Hardy inequality, the strict monotonicity $\Phi_p'(r) > 0$ and sign cancellation, and completes the proofs of Theorem~\ref{thm:main} and Corollary~\ref{cor:integral-C}. Section~\ref{sec:exact-props} proves Proposition~\ref{prop:exact-props}. Section~\ref{sec:obstruction} proves Theorem~\ref{thm:obstruction}. Section~\ref{sec:verification} documents our five-layer computational and formal verification suite (exact zero-float rational interval arithmetic, 60-digit precision cross-checks, adversarial tests, and constructive \texttt{Init}-only Lean~4.36.0 formalization).
+
+\section{One-Sided Riesz Sunrise Decomposition and Conditional-Expectation Reduction}
+\label{sec:sunrise}
+
+By affine invariance of the $\BMO^p$ seminorm \eqref{eq:bmop-def} and the distribution function in \eqref{eq:main-onesided}, it suffices to work on the unit interval $Q = (0, 1)$ with a function $\varphi \in \BMO^p((0, 1))$ normalized so that $\avg{\varphi}{(0,1)} = 0$ and $\|\varphi\|_{\BMO^p((0,1))} \le 1$.
+
+Our first lemma constructs a nested one-parameter family of open subsets $E_h \subseteq (0, 1)$ whose connected components all carry the exact average $h$, including any component touching the left endpoint $0$.
+
+\begin{lemma}[Modified one-sided Riesz rising sun decomposition]
+\label{lem:sunrise}
+Let $\varphi \in L^1((0, 1))$ satisfy $\int_0^1 \varphi(t)\,dt = 0$, and put $F(t) := \int_0^t \varphi(r)\,dr$ for $t \in [0, 1]$. For each $h > 0$, define $g_h(t) := F(t) - h t$ on $[0, 1]$,
+\begin{equation}
+\label{eq:bstar-def}
+b^*(h) := \max\bigl\{s \in [0, 1] : g_h(s) \ge 0\bigr\},
+\end{equation}
+and the open set
+\begin{equation}
+\label{eq:Eh-def}
+E_h := \bigl(0, b^*(h)\bigr) \cup \bigl\{t \in (b^*(h), 1) : \exists\, s \in (t, 1] \text{ such that } g_h(s) > g_h(t)\bigr\}.
+\end{equation}
+Then for every $h > 0$:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $b^*(h) \in [0, 1)$ is well-defined and satisfies $g_h(b^*(h)) = 0$.
+\item $E_h$ is open, and every connected component $I = (a, b)$ of $E_h$ satisfies $\avg{\varphi}{I} = h$. Consequently, $\int_{E_h} \varphi(t)\,dt = h |E_h|$.
+\item Every Lebesgue point $t \in (0, 1)$ of $\varphi$ with $\varphi(t) > h$ belongs to $E_h \cup \{b^*(h)\}$. In particular, $|\{t \in (0, 1) : \varphi(t) > h\} \setminus E_h| = 0$.
+\item If $0 < h_1 < h_2$, then $b^*(h_2) \le b^*(h_1)$ and $E_{h_2} \subseteq E_{h_1}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $F$ is absolutely continuous on $[0, 1]$ with $F(0) = F(1) = 0$, the function $g_h$ is continuous on $[0, 1]$ with $g_h(0) = 0$ and $g_h(1) = -h < 0$. Hence the closed set $\{s \in [0, 1] : g_h(s) \ge 0\}$ is nonempty and excludes $1$, so its maximum $b^*(h)$ lies in $[0, 1)$ and satisfies $g_h(b^*(h)) = 0$ by continuity, proving (a).
+
+For (b), $E_h$ is clearly open in $(0, 1)$ by continuity of $g_h$, and $(0, b^*(h))$ (when $b^*(h) > 0$) is a connected component of $E_h$ because $b^*(h) \notin E_h$. On this component, $\int_0^{b^*(h)} (\varphi - h) = g_h(b^*(h)) - g_h(0) = 0$, so $\avg{\varphi}{(0, b^*(h))} = h$. Now let $I = (a, b)$ be any connected component of $E_h$ contained in $(b^*(h), 1)$. We claim $g_h(a) = g_h(b)$. Because $b \notin E_h$ (either $b = 1$ or $b \in (b^*(h), 1) \setminus E_h$), we have $g_h(s) \le g_h(b)$ for every $s \in [b, 1]$. Let $t \in (a, b)$ be arbitrary, and let $s_0 \in [t, 1]$ attain $\max_{[t, 1]} g_h$. Since $t \in E_h$, $g_h(s_0) > g_h(t)$. If $s_0 \ge b$, then $g_h(t) < g_h(s_0) \le g_h(b)$. If $s_0 \in (t, b)$, then $g_h(s_0) \ge g_h(s)$ for all $s \in [s_0, 1]$, contradicting $s_0 \in E_h$. Hence $g_h(t) < g_h(b)$ for every $t \in (a, b)$, and letting $t \downarrow a$ gives $g_h(a) \le g_h(b)$. If $g_h(a) < g_h(b)$, then $a \in (b^*(h), 1)$ would lie in $E_h$ (witnessed by $s = b > a$), contradicting $a \notin E_h$, while $a = b^*(h)$ would give $g_h(b) > g_h(b^*(h)) = 0$, contradicting the maximality of $b^*(h)$. Therefore $g_h(a) = g_h(b)$, so $\avg{\varphi}{I} = h$. Summing over the at most countably many disjoint components of $E_h$ gives $\int_{E_h} \varphi = h |E_h|$.
+
+For (c), if $t \in (0, 1) \setminus (E_h \cup \{b^*(h)\})$ is a Lebesgue point of $\varphi$, then $t > b^*(h)$ and $g_h(s) \le g_h(t)$ for all $s \in (t, 1]$. Dividing by $s - t > 0$ gives $(s - t)^{-1} \int_t^s \varphi \le h$, and letting $s \downarrow t$ yields $\varphi(t) \le h$.
+
+For (d), if $0 < h_1 < h_2$, then $g_{h_2}(s) = F(s) - h_2 s < F(s) - h_1 s = g_{h_1}(s)$ for all $s > 0$, whence $b^*(h_2) \le b^*(h_1)$. If $t \in E_{h_2}$ and $t < b^*(h_1)$, then $t \in (0, b^*(h_1)) \subseteq E_{h_1}$. If $t \in E_{h_2}$ and $t \ge b^*(h_1) \ge b^*(h_2)$, then there exists $s \in (t, 1]$ with $g_{h_2}(s) > g_{h_2}(t)$, and hence
+\[
+g_{h_1}(s) - g_{h_1}(t) = \bigl(g_{h_2}(s) - g_{h_2}(t)\bigr) + (h_2 - h_1)(s - t) > 0,
+\]
+so $t \in E_{h_1}$.
+\end{proof}
+
+We now pass from the two-sided spatial structure of $\varphi$ on $(0, 1)$ to a canonical one-variable function $\psi$ on $(0, 1]$ via conditional expectation with respect to the sunrise height. This completely avoids mesh refinement, Fatou limits, or ad hoc treatment of discontinuities and atoms.
+
+\begin{proposition}[Conditional-expectation reduction]
+\label{prop:cond-exp}
+Let $p \ge 1$ and let $\varphi \in \BMO^p((0, 1))$ satisfy $\avg{\varphi}{(0,1)} = 0$ and $\|\varphi\|_{\BMO^p((0,1))} \le 1$. Define the measurable sunrise height $H : (0, 1) \to [0, \infty)$ by
+\[
+H(t) := \sup\{h > 0 : t \in E_h\}
+\]
+(with $\sup \emptyset := 0$), and for every $a \ge 0$ set $E_a^+ := \{t \in (0, 1) : H(t) > a\} = \bigcup_{h > a} E_h$ and $\mu^+(a) := |E_a^+|$. Define the non-increasing quantile function $u : (0, 1] \to [0, \infty)$ by
+\begin{equation}
+\label{eq:u-quantile}
+u(s) := \inf\{h \ge 0 : \mu^+(h) \le s\}.
+\end{equation}
+Then there exists a Borel function $\psi \in L^p((0, 1))$ such that:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item For every $s \in (0, 1]$,
+\begin{equation}
+\label{eq:psi-avg-osc}
+\frac{1}{s}\int_0^s \psi(\tau)\,d\tau = u(s)
+\qquad \text{and} \qquad
+\frac{1}{s}\int_0^s |\psi(\tau) - u(s)|^p\,d\tau \le 1.
+\end{equation}
+\item $u(1) = 0$, $u$ is continuous and non-increasing on $(0, 1]$, and $\lim_{s \to 0^+} s u(s) = 0$.
+\item For every $\lambda > 0$, $|\{t \in (0, 1) : \varphi(t) > \lambda\}| \le \mu^+(\lambda)$. Moreover, whenever $\mu^+(\lambda) > 0$, one has $u(\mu^+(\lambda)) = \lambda$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+We first establish the properties of $E_a^+$ and $\mu^+$. By Lemma~\ref{lem:sunrise}(d), for any $a \ge 0$ and any sequence $h_n \downarrow a$ with $h_n > a$, the open sets $E_{h_n}$ increase to $E_a^+$. Since $\varphi \in L^1((0,1))$, dominated convergence and Lemma~\ref{lem:sunrise}(b) yield
+\begin{equation}
+\label{eq:Ea-int}
+\int_{E_a^+} \varphi(t)\,dt = \lim_{n \to \infty} \int_{E_{h_n}} \varphi(t)\,dt = \lim_{n \to \infty} h_n |E_{h_n}| = a\,\mu^+(a) \qquad \forall\, a \ge 0.
+\end{equation}
+Likewise, on every connected component $I$ of $E_{h_n}$ we have $\avg{\varphi}{I} = h_n$, and therefore $\int_I |\varphi - h_n|^p \le |I|\,\|\varphi\|_{\BMO^p}^p \le |I|$. Summing over all components gives $\int_{E_{h_n}} |\varphi - h_n|^p \le |E_{h_n}|$. Since $\varphi \in L^p((0, 1))$ (as $\|\varphi\|_{\BMO^p} \le 1$ and $\avg{\varphi}{(0,1)} = 0$), dominated convergence as $h_n \downarrow a$ yields
+\begin{equation}
+\label{eq:Ea-Lp}
+\int_{E_a^+} |\varphi(t) - a|^p\,dt \le \mu^+(a) \qquad \forall\, a \ge 0.
+\end{equation}
+Next, $\mu^+$ is right-continuous and non-increasing on $[0, \infty)$ with $\mu^+(0) \le 1$, and $\mu^+$ is \emph{strictly decreasing} on $\{a \ge 0 : \mu^+(a) > 0\}$: indeed, if $0 \le a_1 < a_2$ and $\mu^+(a_1) = \mu^+(a_2) = s > 0$, then $|E_{a_1}^+ \setminus E_{a_2}^+| = 0$, so \eqref{eq:Ea-int} gives $a_1 s = \int_{E_{a_1}^+} \varphi = \int_{E_{a_2}^+} \varphi = a_2 s$, a contradiction. Similarly, for every $a > 0$, setting $E_a^- := \{H \ge a\} = \bigcap_{0 < h < a} E_h$ and $\mu^-(a) := |E_a^-| = \lim_{h \uparrow a} \mu^+(h)$, dominated convergence gives $\int_{E_a^-} \varphi = a\,\mu^-(a)$, so on any atom $\{H = a\} = E_a^- \setminus E_a^+$ of positive measure we have
+\begin{equation}
+\label{eq:atom-avg}
+\int_{\{H = a\}} \varphi(t)\,dt = a\bigl(\mu^-(a) - \mu^+(a)\bigr) = a\,|\{H = a\}|.
+\end{equation}
+At $a = 0$, since $\int_{(0,1)} \varphi = 0$ and $\int_{E_0^+} \varphi = 0$ by \eqref{eq:Ea-int}, we also have $\int_{\{H = 0\}} \varphi = 0$.
+
+Now consider the conditional expectation $\tilde{\varphi} := \E[\varphi \mid \sigma(H)]$ on $((0, 1), dt)$. By the Doob-Dynkin lemma, there exists a Borel function $\eta : [0, \infty) \to \R$ such that $\tilde{\varphi} = \eta(H)$ a.e.\ on $(0, 1)$. By \eqref{eq:atom-avg} and the $a = 0$ identity, whenever $|\{H = a\}| > 0$ we necessarily have $\eta(a) = a$; modifying $\eta$ on the null set of $a$'s where $|\{H = a\}| = 0$ does not affect $\eta(H)$, so we may set $\eta(a) = a$ at every jump point $a > 0$ where $\mu^+(a) < \mu^-(a)$ and $\eta(0) = 0$.
+
+Define $\psi(s) := \eta(u(s))$ for $s \in (0, 1]$. By standard properties of quantile functions, if $S$ is uniform on $(0, 1)$, then $u(S)$ has the exact same distribution as $H$ (since $\{s \in (0, 1) : u(s) > a\} = (0, \mu^+(a))$ for every $a \ge 0$). Therefore $\psi \in L^p((0, 1))$ and for every $a \ge 0$,
+\[
+\int_0^{\mu^+(a)} \psi(\tau)\,d\tau = \int_{\{H > a\}} \eta(H)\,dt = \int_{E_a^+} \varphi\,dt = a\,\mu^+(a).
+\]
+Furthermore, by Jensen's inequality for conditional expectation and \eqref{eq:Ea-Lp}, since $E_a^+ \in \sigma(H)$,
+\begin{equation}
+\label{eq:psi-Ea-Lp}
+\int_0^{\mu^+(a)} |\psi(\tau) - a|^p\,d\tau = \int_{E_a^+} |\tilde{\varphi}(t) - a|^p\,dt \le \int_{E_a^+} |\varphi(t) - a|^p\,dt \le \mu^+(a).
+\end{equation}
+Now let $s \in (0, 1]$ be arbitrary, and put $a := u(s) \ge 0$. By right-continuity and monotonicity of $\mu^+$, we have $\mu^+(a) \le s \le \mu^-(a)$ (with $\mu^-(0) := 1$). On the open interval $(\mu^+(a), s)$ (if nonempty), we have $u(\tau) = a$, so $\psi(\tau) = \eta(a) = a$. Hence
+\[
+\int_0^s \psi(\tau)\,d\tau = \int_0^{\mu^+(a)} \psi(\tau)\,d\tau + (s - \mu^+(a))a = a\,\mu^+(a) + a(s - \mu^+(a)) = s a = s u(s),
+\]
+and by \eqref{eq:psi-Ea-Lp},
+\[
+\int_0^s |\psi(\tau) - u(s)|^p\,d\tau = \int_0^{\mu^+(a)} |\psi(\tau) - a|^p\,d\tau \le \mu^+(a) \le s,
+\]
+proving (i).
+
+For (ii), since $\mu^+(0) \le 1$, we have $u(1) = 0$. Since $\mu^+$ is strictly decreasing on $\{a \ge 0 : \mu^+(a) > 0\}$, its generalized inverse $u$ has no jump discontinuities and is therefore continuous on $(0, 1]$. Moreover, $\lim_{s \to 0^+} s u(s) = \lim_{s \to 0^+} \int_0^s \psi(\tau)\,d\tau = 0$ because $\psi \in L^1((0, 1))$.
+
+For (iii), let $t \in (0, 1)$ be any Lebesgue point of $\varphi$ with $\varphi(t) > \lambda$, and choose two numbers $h_1, h_2$ with $\lambda < h_1 < h_2 < \varphi(t)$. By Lemma~\ref{lem:sunrise}(c), $t \in E_{h_2} \cup \{b^*(h_2)\}$. If $t \in E_{h_2}$, then $t \in E_\lambda^+$. If $t = b^*(h_2)$, then $g_{h_1}(t) = F(t) - h_1 t > F(t) - h_2 t = 0$ (since $t > 0$), so by continuity $b^*(h_1) > t$, whence $t \in (0, b^*(h_1)) \subseteq E_{h_1} \subseteq E_\lambda^+$. Thus every Lebesgue point with $\varphi(t) > \lambda$ belongs to $E_\lambda^+$, proving $|\{t \in (0, 1) : \varphi(t) > \lambda\}| \le |E_\lambda^+| = \mu^+(\lambda)$. Finally, if $\mu^+(\lambda) > 0$, then for every $h \in [0, \lambda)$ strict monotonicity of $\mu^+$ gives $\mu^+(h) > \mu^+(\lambda)$, whereas at $h = \lambda$ we have $\mu^+(\lambda) \le \mu^+(\lambda)$, so $u(\mu^+(\lambda)) = \lambda$.
+\end{proof}
+
+We next transfer \eqref{eq:psi-avg-osc} to the exponential half-line $[0, \infty)$ via $s = e^{-x}$ and prove an elementary, completely self-contained linear growth bound on $U(x) = u(e^{-x})$.
+
+\begin{lemma}[Exponential half-line formulation and linear growth bound]
+\label{lem:exp-halfline}
+Under the hypotheses of Proposition~\ref{prop:cond-exp}, define for $x \ge 0$ and $y \ge 0$,
+\[
+U(x) := u(e^{-x}), \qquad f(y) := \psi(e^{-y}).
+\]
+Then:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $U$ is continuous, non-decreasing, and locally absolutely continuous on $[0, \infty)$ with $U(0) = 0$, and satisfies
+\begin{equation}
+\label{eq:U-ode}
+e^{-x} U(x) = \int_x^\infty f(y) e^{-y}\,dy, \qquad \frac{d}{dx}\bigl(e^{-x} U(x)\bigr) = -e^{-x} f(x) \quad \text{a.e.\ } x \ge 0.
+\end{equation}
+\item For every $x \ge 0$,
+\begin{equation}
+\label{eq:exp-osc}
+\int_0^\infty f(x + z) e^{-z}\,dz = U(x) \qquad \text{and} \qquad \int_0^\infty \bigl|f(x + z) - U(x)\bigr|^p e^{-z}\,dz \le 1.
+\end{equation}
+\item For every $x \ge 0$, $0 \le U(x + 1) - U(x) \le e$. In particular, $0 \le U(x) \le e(x + 1)$ for all $x \ge 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Substituting $\tau = e^{-y}$ ($d\tau = -e^{-y}\,dy$) in Proposition~\ref{prop:cond-exp}(i) at $s = e^{-x}$ gives immediately $e^{-x} U(x) = \int_x^\infty f(y) e^{-y}\,dy$ and \eqref{eq:exp-osc}. Because $y \mapsto f(y) e^{-y}$ belongs to $L^1([0, \infty))$ (as $\psi \in L^1((0,1))$), $x \mapsto e^{-x} U(x)$ is absolutely continuous on $[0, \infty)$ with derivative $-e^{-x} f(x)$ a.e., and therefore $U(x) = e^x (e^{-x} U(x))$ is locally absolutely continuous on $[0, \infty)$ with $U'(x) = U(x) - f(x)$ a.e., proving (a) and (b).
+
+For (c), fix $x \ge 0$. Integrating $\frac{d}{dz}(e^{-z} U(x + z)) = -e^{-z} f(x + z)$ over $z \in [0, 1]$ gives
+\[
+e^{-1} U(x + 1) - U(x) = -\int_0^1 f(x + z) e^{-z}\,dz.
+\]
+Adding $U(x)\int_0^1 e^{-z}\,dz = U(x)(1 - e^{-1})$ to both sides yields
+\[
+e^{-1}\bigl(U(x + 1) - U(x)\bigr) = \int_0^1 \bigl(U(x) - f(x + z)\bigr) e^{-z}\,dz.
+\]
+By H\"older's inequality and \eqref{eq:exp-osc},
+\[
+e^{-1}\bigl(U(x + 1) - U(x)\bigr) \le \biggl(\int_0^1 \bigl|f(x+z) - U(x)\bigr|^p e^{-z}\,dz\biggr)^{1/p} \biggl(\int_0^1 e^{-z}\,dz\biggr)^{1 - 1/p} \le 1 \cdot 1 = 1,
+\]
+so $0 \le U(x + 1) - U(x) \le e$. Since $U(0) = 0$ and $U$ is non-decreasing, iterating gives $U(x) \le U(\lfloor x \rfloor + 1) \le e(\lfloor x \rfloor + 1) \le e(x + 1)$.
+\end{proof}
+
+\section{Shift-Averaged Convexity, Sign Cancellation, and Proof of Theorem~\ref{thm:main}}
+\label{sec:proof-main}
+
+The heart of our proof is an exact averaging identity over shifts $x \in [0, X]$ applied to \eqref{eq:exp-osc}.
+
+\begin{lemma}[Exact shift-averaging identity]
+\label{lem:shift-id}
+Let $U$ and $f$ be as in Lemma~\ref{lem:exp-halfline}. For every $X > 0$, define $g_0(r) := f(r)$ and $g_X(r) := f(X + r) - U(X)$ for $r \ge 0$, and put
+\[
+\Delta_0(z) := \int_0^z g_0(r)\,dr, \qquad \Delta_X(z) := \int_0^z g_X(r)\,dr \qquad (z \ge 0).
+\]
+Then $g_0$ and $g_X$ each satisfy $\int_0^\infty g(r) e^{-r}\,dr = 0$ and $\|g\|_{L^p(\R_+, e^{-r}dr)} \le 1$, and for every $z \ge 0$,
+\begin{equation}
+\label{eq:shift-identity}
+\int_0^X \bigl(f(x + z) - U(x)\bigr)\,dx = (z - 1) U(X) + \Delta_X(z) - \Delta_0(z).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The mean-zero and $L^p$ properties of $g_0$ and $g_X$ are immediate from \eqref{eq:exp-osc} at $x = 0$ and $x = X$ (since $U(0) = 0$). By Lemma~\ref{lem:exp-halfline}(a), $f(y) = U(y) - U'(y)$ for a.e.\ $y \ge 0$. Integrating over $x \in [0, X]$ gives
+\begin{align*}
+\int_0^X \bigl(f(x + z) - U(x)\bigr)\,dx
+&= \int_0^X \bigl(U(x + z) - U'(x + z) - U(x)\bigr)\,dx \\
+&= \int_z^{X+z} U(y)\,dy - \bigl(U(X + z) - U(z)\bigr) - \int_0^X U(y)\,dy \\
+&= \int_X^{X+z} U(y)\,dy - \int_0^z U(y)\,dy - U(X + z) + U(z).
+\end{align*}
+Rewriting $\int_X^{X+z} U(y)\,dy = z U(X) + \int_0^z (U(X + r) - U(X))\,dr$ and $U(X + z) = U(X) + (U(X + z) - U(X))$, we obtain
+\[
+\int_0^X \bigl(f(x + z) - U(x)\bigr)\,dx = (z - 1) U(X) + \tilde{\Delta}_X(z) - \tilde{\Delta}_0(z),
+\]
+where $\tilde{\Delta}_0(z) := \int_0^z U(r)\,dr - U(z)$ and $\tilde{\Delta}_X(z) := \int_0^z (U(X+r) - U(X))\,dr - (U(X+z) - U(X))$. Finally, integrating $U'(r) = U(r) - f(r)$ on $[0, z]$ with $U(0) = 0$ gives $U(z) = \int_0^z U(r)\,dr - \int_0^z f(r)\,dr$, so $\tilde{\Delta}_0(z) = \int_0^z f(r)\,dr = \Delta_0(z)$. Applying the same calculation to $\tilde{U}(r) := U(X + r) - U(X)$ (which satisfies $\tilde{U}(0) = 0$ and $\tilde{U}'(r) = \tilde{U}(r) - g_X(r)$ a.e.) gives $\tilde{\Delta}_X(z) = \int_0^z g_X(r)\,dr = \Delta_X(z)$.
+\end{proof}
+
+We now extract two complementary bounds from \eqref{eq:shift-identity}: a simple global linear bound via an exponential Hardy inequality (giving the $e^{2p}$ prefactor across all $p \ge 1$), and a sharper tangent-line bound with exact sign cancellation (giving the asymptotic prefactor $e^{B_p}$ and exact recovery of $e$ at $p = 2$).
+
+\begin{lemma}[Exponential Hardy inequality]
+\label{lem:exp-hardy}
+For every $p \ge 1$ and every measurable $g : [0, \infty) \to \R$ with $\|g\|_{L^p(\R_+, e^{-r}dr)} < \infty$, the primitive $h(z) := \int_0^z |g(r)|\,dr$ satisfies
+\begin{equation}
+\label{eq:exp-hardy}
+\|h\|_{L^p(\R_+, e^{-z}dz)} \le p\,\|g\|_{L^p(\R_+, e^{-r}dr)}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Fix any cutoff $R > 0$ and set $h_R(z) := \int_0^{\min(z, R)} |g(r)|\,dr$. Since $|g| \in L^1([0, R])$, the function $h_R$ is absolutely continuous and bounded on $[0, \infty)$ by $h(R) < \infty$, so $h_R(z)^p e^{-z} \to 0$ as $z \to \infty$, $h_R(0) = 0$, and $h_R \in L^p(\R_+, e^{-z}dz)$. Integrating by parts on $[0, \infty)$ gives
+\[
+\int_0^\infty h_R(z)^p e^{-z}\,dz = \bigl[-h_R(z)^p e^{-z}\bigr]_0^\infty + p \int_0^R h_R(z)^{p-1} |g(z)| e^{-z}\,dz = p \int_0^R h_R(z)^{p-1} |g(z)| e^{-z}\,dz.
+\]
+When $p = 1$, this directly yields $\|h_R\|_{L^1(e^{-z})} = \int_0^R |g(z)| e^{-z}\,dz \le \|g\|_{L^1(e^{-r})}$. When $p > 1$, H\"older's inequality with exponents $(p/(p-1), p)$ yields
+\[
+\int_0^\infty h_R(z)^p e^{-z}\,dz \le p \biggl(\int_0^\infty h_R(z)^p e^{-z}\,dz\biggr)^{1 - 1/p} \biggl(\int_0^R |g(z)|^p e^{-z}\,dz\biggr)^{1/p}.
+\]
+Since $\int_0^\infty h_R(z)^p e^{-z}\,dz < \infty$, dividing through (or observing the inequality is trivial when $h_R \equiv 0$) yields $\|h_R\|_{L^p(\R_+, e^{-z}dz)} \le p\,\|g\|_{L^p(\R_+, e^{-r}dr)}$. Letting $R \to \infty$ via monotone convergence completes the proof.
+\end{proof}
+
+\begin{lemma}[Strict monotonicity of $\Phi_p$ and exact sign cancellation]
+\label{lem:sign-cancel}
+Let $p \ge 1$ and let $\Phi_p(r)$ be defined by \eqref{eq:Phi-def}. Then:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $\Phi_p$ is locally absolutely continuous and non-decreasing on $[0, \infty)$. Specifically, for $p = 1$,
+\[
+\Phi_1(r) = \begin{cases} 2e^{r-1} - 1, & 0 \le r < 1,\\ 1, & r \ge 1, \end{cases}
+\]
+while for every $p > 1$ and every $r \ge 0$,
+\begin{equation}
+\label{eq:Phi-deriv}
+\Phi_p'(r) = (p - 1) e^r \int_r^\infty |z - 1|^{p-2} e^{-z}\,dz > 0.
+\end{equation}
+Moreover, $\Phi_p(r) = O_p(r^{p-1} + 1)$ as $r \to \infty$, and $A_p < \infty$ in \eqref{eq:Ap-Bp-def}.
+\item With $g_0, g_X, \Delta_0, \Delta_X$ as in Lemma~\ref{lem:shift-id}, we have
+\begin{equation}
+\label{eq:fubini-phi}
+\int_0^\infty |z - 1|^{p-2}(z - 1) \Delta_0(z) e^{-z}\,dz = \int_0^\infty g_0(r) \Phi_p(r) e^{-r}\,dr \le A_p,
+\end{equation}
+and
+\begin{equation}
+\label{eq:sign-cancel}
+\int_0^\infty |z - 1|^{p-2}(z - 1) \Delta_X(z) e^{-z}\,dz = \int_0^\infty g_X(r) \Phi_p(r) e^{-r}\,dr \ge 0.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (a), the formula for $\Phi_1(r)$ follows by direct evaluation of $e^r \int_r^\infty \operatorname{sgn}(z-1)e^{-z}\,dz$, giving $\Phi_1'(r) = 2e^{r-1} \mathbf{1}_{[0,1)}(r) \ge 0$ and $A_1 = \inf_c \|\Phi_1 - c\|_\infty = 1 - e^{-1}$ (attained at $c = e^{-1}$). Now let $p > 1$. Differentiating \eqref{eq:Phi-def} directly yields
+\[
+\Phi_p'(r) = \Phi_p(r) - |r - 1|^{p-2}(r - 1).
+\]
+For $r \ge 1$, integrating $\int_r^\infty (z - 1)^{p-1} e^{-z}\,dz$ by parts once gives
+\[
+\Phi_p(r) = (r - 1)^{p-1} + (p - 1) e^r \int_r^\infty (z - 1)^{p-2} e^{-z}\,dz,
+\]
+which immediately yields \eqref{eq:Phi-deriv} for $r \ge 1$. For $0 \le r < 1$, split $\int_r^\infty = \int_r^1 + \int_1^\infty$ and integrate each piece by parts:
+\begin{align*}
+-\int_r^1 (1 - z)^{p-1} e^{-z}\,dz &= -(1 - r)^{p-1} e^{-r} + (p - 1) \int_r^1 (1 - z)^{p-2} e^{-z}\,dz, \\
+\int_1^\infty (z - 1)^{p-1} e^{-z}\,dz &= (p - 1) \int_1^\infty (z - 1)^{p-2} e^{-z}\,dz.
+\end{align*}
+Adding these two identities and multiplying by $e^r$ yields $\Phi_p(r) = -(1 - r)^{p-1} + (p - 1) e^r \int_r^\infty |z - 1|^{p-2} e^{-z}\,dz$, which again yields \eqref{eq:Phi-deriv} since $|r-1|^{p-2}(r-1) = -(1-r)^{p-1}$ for $r < 1$. For the growth bound at $r \ge 1$, the substitution $z = r + s$ gives
+\[
+0 \le \Phi_p(r) = \int_0^\infty (r - 1 + s)^{p-1} e^{-s}\,ds \le 2^{p-1}\bigl(r^{p-1} + \Gamma(p)\bigr),
+\]
+so for $p > 1$ (with $p' = p/(p-1)$) we have $|\Phi_p(r)|^{p'} e^{-r} \le C_p (r^p + 1) e^{-r} \in L^1([0, \infty))$, proving $A_p \le \|\Phi_p\|_{L^{p'}(\R_+, e^{-r}dr)} < \infty$.
+
+For (b), let $g$ denote either $g_0$ or $g_X$, and $\Delta(z) = \int_0^z g(r)\,dr$. To justify Fubini's theorem, observe that $\Psi_p(r) := e^r \int_r^\infty |z - 1|^{p-1} e^{-z}\,dz$ satisfies $\Psi_p \in L^{p'}(\R_+, e^{-r}dr)$ by the exact same growth estimate $\Psi_p(r) = O_p(r^{p-1} + 1)$ (and $\Psi_1 \equiv 1 \in L^\infty$). By Tonelli's theorem and H\"older's inequality,
+\begin{align*}
+\int_0^\infty |z - 1|^{p-1} e^{-z} \biggl(\int_0^z |g(r)|\,dr\biggr) dz
+&= \int_0^\infty |g(r)| \Psi_p(r) e^{-r}\,dr \\
+&\le \|g\|_{L^p(\R_+, e^{-r}dr)} \|\Psi_p\|_{L^{p'}(\R_+, e^{-r}dr)} < \infty.
+\end{align*}
+Hence Fubini's theorem applies and gives the equality in both \eqref{eq:fubini-phi} and \eqref{eq:sign-cancel}. For $g = g_0$, since $\int_0^\infty g_0(r) e^{-r}\,dr = 0$, H\"older's inequality gives for every $c \in \R$
+\begin{align*}
+\int_0^\infty g_0(r) \Phi_p(r) e^{-r}\,dr
+&= \int_0^\infty g_0(r) \bigl(\Phi_p(r) - c\bigr) e^{-r}\,dr \\
+&\le \|g_0\|_{L^p(\R_+, e^{-r}dr)} \|\Phi_p - c\|_{L^{p'}(\R_+, e^{-r}dr)}
+\le \|\Phi_p - c\|_{L^{p'}(\R_+, e^{-r}dr)}.
+\end{align*}
+Taking the infimum over $c \in \R$ yields \eqref{eq:fubini-phi}.
+
+Finally, for $g = g_X$, recall $\tilde{U}(r) = U(X + r) - U(X) \ge 0$, which satisfies $\tilde{U}(0) = 0$, $\frac{d}{dr}(e^{-r} \tilde{U}(r)) = -e^{-r} g_X(r)$ a.e.\ (by Lemma~\ref{lem:exp-halfline}(a)), and $0 \le \tilde{U}(r) \le e(r + 1)$ (by Lemma~\ref{lem:exp-halfline}(c)). Integrating by parts on $[0, R]$ for any $R > 0$ gives
+\[
+\int_0^R g_X(r) \Phi_p(r) e^{-r}\,dr = -\int_0^R \bigl(e^{-r} \tilde{U}(r)\bigr)' \Phi_p(r)\,dr
+= -e^{-R} \tilde{U}(R) \Phi_p(R) + \int_0^R e^{-r} \tilde{U}(r) \Phi_p'(r)\,dr.
+\]
+Since $0 \le e^{-R} \tilde{U}(R) |\Phi_p(R)| = O_p((R + 1)(R^{p-1} + 1) e^{-R}) \to 0$ as $R \to \infty$, while $e^{-r} \tilde{U}(r) \Phi_p'(r) \ge 0$ a.e.\ by part (a), letting $R \to \infty$ yields
+\[
+\int_0^\infty g_X(r) \Phi_p(r) e^{-r}\,dr = \int_0^\infty e^{-r} \tilde{U}(r) \Phi_p'(r)\,dr \ge 0,
+\]
+which proves \eqref{eq:sign-cancel}.
+\end{proof}
+
+We also record the elementary algebraic root lemma linking $Y^p - p B Y^{p-1} \le X^p$ to $Y \le X + p B$ and the asymptotic prefactor $e^B$.
+
+\begin{lemma}[Algebraic root bound]
+\label{lem:alg-root}
+Let $p \ge 1$, $B \ge 0$, and $X, Y \ge 0$ satisfy $Y^p - p B Y^{p-1} \le X^p$. Then:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $X \ge (Y^p - p B Y^{p-1})_+^{1/p}$ and $Y \le X + p B$.
+\item For every $Y > p B$,
+\begin{equation}
+\label{eq:alg-asymp}
+Y - (Y^p - p B Y^{p-1})^{1/p} = B + O_p\Bigl(\frac{B^2}{Y}\Bigr) \qquad \text{as } Y \to \infty,
+\end{equation}
+so in particular $\lim_{Y \to \infty} \bigl(Y - (Y^p - p B Y^{p-1})_+^{1/p}\bigr) = B$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+The first inequality in (a) is immediate since $X \ge 0$. For $Y \le X + p B$, suppose for contradiction that $Y > X + p B$. Then $Y > X \ge 0$ and $Y - p B > X \ge 0$, so $Y^{p-1}(Y - p B) > X^{p-1} \cdot X = X^p$, contradicting $Y^p - p B Y^{p-1} \le X^p$. Part (b) follows directly from the Taylor expansion $(1 - u)^{1/p} = 1 - u/p + O_p(u^2)$ applied to $u = p B / Y \to 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+By affine rescaling of $J$ to $(0, 1)$ and replacing $\varphi$ by $(\varphi - \avg{\varphi}{J})/\|\varphi\|_{\BMO^p(Q)}$, we may assume without loss of generality that $Q = J = (0, 1)$, $\avg{\varphi}{(0,1)} = 0$, and $\|\varphi\|_{\BMO^p((0,1))} \le 1$, so that $Y = \ve_0(p)\lambda$. Let $U, f$ be given by Proposition~\ref{prop:cond-exp} and Lemma~\ref{lem:exp-halfline}.
+
+Fix any $X > 0$. Averaging the $L^p$ oscillation bound \eqref{eq:exp-osc} over $x \in [0, X]$ and applying Tonelli's theorem gives
+\[
+1 \ge \frac{1}{X}\int_0^X \biggl(\int_0^\infty \bigl|f(x + z) - U(x)\bigr|^p e^{-z}\,dz\biggr) dx
+= \int_0^\infty \biggl(\frac{1}{X}\int_0^X \bigl|f(x + z) - U(x)\bigr|^p dx\biggr) e^{-z}\,dz.
+\]
+Applying Jensen's inequality to the inner $x$-average for each fixed $z \ge 0$ and substituting the exact shift-averaging identity \eqref{eq:shift-identity} yields
+\begin{equation}
+\label{eq:master-Lp}
+1 \ge \int_0^\infty \biggl|(z - 1)\frac{U(X)}{X} + \frac{\Delta_X(z) - \Delta_0(z)}{X}\biggr|^p e^{-z}\,dz.
+\end{equation}
+From \eqref{eq:master-Lp}, we deduce both upper bounds in \eqref{eq:main-onesided}:
+
+\medskip
+\noindent\emph{Step 1 (Global exponential Hardy bound).}
+Taking the $p$-th root of \eqref{eq:master-Lp} and applying the reverse triangle inequality in $L^p(\R_+, e^{-z}dz)$ together with $\|z - 1\|_{L^p(\R_+, e^{-z}dz)} = \ve_0(p)$ and Lemma~\ref{lem:exp-hardy} (applied to $g_X$ and $g_0$, each of norm at most $1$) yields
+\[
+1 \ge \frac{\ve_0(p) U(X)}{X} - \frac{\|\Delta_X\|_{L^p(e^{-z})} + \|\Delta_0\|_{L^p(e^{-z})}}{X}
+\ge \frac{\ve_0(p) U(X)}{X} - \frac{2p}{X},
+\]
+and therefore
+\begin{equation}
+\label{eq:UX-hardy}
+\ve_0(p) U(X) \le X + 2p \qquad \forall\, X > 0.
+\end{equation}
+
+\medskip
+\noindent\emph{Step 2 (Tangent-line bound with exact sign cancellation).}
+For every $p \ge 1$ and all $a, b \in \R$, convexity of $t \mapsto |t|^p$ gives the supporting-line inequality $|a + b|^p \ge |a|^p + p |a|^{p-2} a b$ (with $|a|^{-1} a = \operatorname{sgn}(a)$ at $p = 1$). Applying this to \eqref{eq:master-Lp} with $a = (z - 1)\bar{v}$, $\bar{v} := U(X)/X \ge 0$, and $b = (\Delta_X(z) - \Delta_0(z))/X$, and invoking \eqref{eq:fubini-phi} and \eqref{eq:sign-cancel} from Lemma~\ref{lem:sign-cancel}(b), we obtain
+\begin{align*}
+1 &\ge \ve_0(p)^p \bar{v}^p + \frac{p \bar{v}^{p-1}}{X} \int_0^\infty |z - 1|^{p-2}(z - 1)\bigl(\Delta_X(z) - \Delta_0(z)\bigr) e^{-z}\,dz \\
+&\ge \ve_0(p)^p \bar{v}^p - \frac{p \bar{v}^{p-1}}{X} A_p.
+\end{align*}
+Multiplying through by $X^p$ and setting $\tilde{Y} := \ve_0(p) U(X) \ge 0$ (so $A_p U(X)^{p-1} = B_p \tilde{Y}^{p-1}$) gives
+\begin{equation}
+\label{eq:UX-tangent}
+\tilde{Y}^p - p B_p \tilde{Y}^{p-1} \le X^p \qquad \forall\, X > 0.
+\end{equation}
+By Lemma~\ref{lem:alg-root}(a), \eqref{eq:UX-tangent} implies both $X \ge (\tilde{Y}^p - p B_p \tilde{Y}^{p-1})_+^{1/p}$ and $\tilde{Y} \le X + p B_p$.
+
+\medskip
+\noindent\emph{Step 3 (Passing from $U(X)$ to the distribution function).}
+Fix $\lambda > 0$. If $\mu^+(\lambda) = 0$, then Proposition~\ref{prop:cond-exp}(iii) gives $|\{\varphi > \lambda\}| = 0$, so the strict-inequality counterpart of \eqref{eq:main-onesided} holds trivially. If $\mu^+(\lambda) > 0$, put $X := \log(1/\mu^+(\lambda)) \ge 0$. By Proposition~\ref{prop:cond-exp}(iii), $U(X) = u(\mu^+(\lambda)) = \lambda$, so $\tilde{Y} = \ve_0(p)\lambda = Y$. If $X = 0$, then $\mu^+(\lambda) = 1$ and $U(0) = 0$, contradicting $\lambda > 0$; thus $X > 0$, so both \eqref{eq:UX-hardy} and \eqref{eq:UX-tangent} apply. Hence
+\[
+X \ge \max\Bigl\{0,\; Y - 2p,\; \bigl(Y^p - p B_p Y^{p-1}\bigr)_+^{1/p}\Bigr\},
+\]
+and exponentiating $-X$ yields
+\[
+\bigl|\{t \in (0, 1) : \varphi(t) > \lambda\}\bigr| \le \mu^+(\lambda) = e^{-X}
+\le \min\Bigl\{1,\; e^{2p} e^{-Y},\; \exp\bigl(-(Y^p - p B_p Y^{p-1})_+^{1/p}\bigr)\Bigr\}.
+\]
+For any $\lambda > 0$ and $\eta \in (0, \lambda)$, we have $|\{\varphi \ge \lambda\}| \le |\{\varphi > \lambda - \eta\}|$; letting $\eta \downarrow 0$ and using continuity of the right-hand side establishes \eqref{eq:main-onesided} for all $\lambda > 0$. At $\lambda = 0$, one has $Y = 0$ and $\min\{1, e^{2p}, 1\} = 1$, so \eqref{eq:main-onesided} holds trivially.
+
+Estimate \eqref{eq:main-global} follows immediately from \eqref{eq:main-onesided} and Lemma~\ref{lem:alg-root}(a), since $(Y^p - p B_p Y^{p-1})_+^{1/p} \ge Y - p B_p$ whenever $Y \ge p B_p$ and $1 \le e^{p B_p} e^{-Y}$ whenever $0 \le Y \le p B_p$. Applying \eqref{eq:main-global} to both $\varphi$ and $-\varphi$ yields \eqref{eq:main-twosided}. Finally, \eqref{eq:main-asymp} follows directly from \eqref{eq:main-onesided} and \eqref{eq:alg-asymp}.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:integral-C} and Remark~\ref{rem:sharpness}]
+Fix $p \ge 1$ and $\ve \in [0, \ve_0(p))$. The case $\ve = 0$ is trivial with $C(0, p) = 1$, so assume $\ve > 0$. Let $\varphi \in \BMO^p(Q)$ with $\|\varphi\|_{\BMO^p(Q)} \le \ve$, and let $J \subseteq Q$. Put $\psi := \varphi - \avg{\varphi}{J}$, so $\|\psi\|_{\BMO^p(Q)} \le \ve$. Since $e^a \le 1 + \int_0^{a_+} e^\lambda\,d\lambda$ for every $a \in \R$ (with equality for $a \ge 0$ and $e^a \le 1$ for $a < 0$), Tonelli's theorem gives
+\[
+\avg{e^{\psi}}{J} \le 1 + \int_0^\infty e^{\lambda}\,\frac{1}{|J|}\bigl|\{t \in J : \psi(t) \ge \lambda\}\bigr|\,d\lambda.
+\]
+Substituting \eqref{eq:main-global} with $Y = \ve_0(p)\lambda/\|\psi\|_{\BMO^p} \ge (\ve_0(p)/\ve)\lambda$ yields
+\[
+\avg{e^{\psi}}{J} \le 1 + \min(e^{2p}, e^{p B_p}) \int_0^\infty e^{(1 - \ve_0(p)/\ve)\lambda}\,d\lambda
+= 1 + \frac{\min(e^{2p}, e^{p B_p})\,\ve/\ve_0(p)}{1 - \ve/\ve_0(p)},
+\]
+which proves the upper bound in \eqref{eq:C-explicit}. For the lower bound in \eqref{eq:C-explicit} and the lower residue bound in \eqref{eq:C-residue}, test $\varphi(t) = (\ve/\ve_0(p))\log(1/t)$ on $Q = (0, 1)$, which has $\|\varphi\|_{\BMO^p(Q)} = \ve$, $\avg{\varphi}{Q} = \ve/\ve_0(p)$, and $\avg{e^\varphi}{Q} e^{-\avg{\varphi}{Q}} = \frac{e^{-\ve/\ve_0(p)}}{1 - \ve/\ve_0(p)}$. For the upper residue bound in \eqref{eq:C-residue}, fix any $\eta > 0$; by \eqref{eq:main-onesided} and Lemma~\ref{lem:alg-root}(b), there exists $Y_0(\eta, p) > 0$ such that for all $Y \ge Y_0(\eta, p)$, $\exp(-(Y^p - p B_p Y^{p-1})_+^{1/p}) \le (1 + \eta) e^{B_p} e^{-Y}$. Splitting the layer-cake integral at $\lambda_0 = \ve Y_0(\eta, p)/\ve_0(p)$, the part on $[0, \lambda_0]$ is bounded by $e^{\lambda_0} = O_{\eta,p}(1)$ as $\ve \uparrow \ve_0(p)$, while the tail on $[\lambda_0, \infty)$ is bounded by $(1 + \eta) e^{B_p} \frac{\ve/\ve_0(p)}{1 - \ve/\ve_0(p)}$. Multiplying by $1 - \ve/\ve_0(p)$, taking $\limsup_{\ve \uparrow \ve_0(p)}$, and letting $\eta \downarrow 0$ yields \eqref{eq:C-residue}.
+
+Finally, the Garnett-Jones distance bound \eqref{eq:gj-dist} follows immediately from Corollary~\ref{cor:integral-C}: for any $f \in L^\infty(Q)$ and any $\alpha < \ve_0(p)/\|\varphi - f\|_{\BMO^p(Q)}$, Corollary~\ref{cor:integral-C} gives $e^{\pm \alpha(\varphi - f)} \in A_\infty(Q)$, and since $e^{\pm \alpha f}$ is bounded above and below away from $0$, $e^{\pm \alpha \varphi} \in A_\infty(Q)$ as well, whence $\min\{\ve_\varphi, \ve_{-\varphi}\} \ge \ve_0(p)/\|\varphi - f\|_{\BMO^p(Q)}$. Taking the infimum over $f \in L^\infty(Q)$ yields \eqref{eq:gj-dist}, which is sharp on $\varphi^*(t) = \log(1/t)$ (where $\ve_{\varphi^*} = 1$, $\ve_{-\varphi^*} = \infty$, and $\|\varphi^* - f\|_{\BMO^p} \ge \ve_0(p)$ because $e^{\varphi^*} \notin A_\infty$).
+\end{proof}
+
+\section{Exact Formulas and Large-\texorpdfstring{$p$}{p} Asymptotics of \texorpdfstring{$\ve_0(p)$}{epsilon0(p)} and \texorpdfstring{$B_p$}{Bp}}
+\label{sec:exact-props}
+
+\begin{proof}[Proof of Proposition~\ref{prop:exact-props}]
+\emph{Part (i).} For any integer $p \ge 1$, split $\ve_0(p)^p = \int_0^\infty |z - 1|^p e^{-z}\,dz = I_-(p) + I_+(p)$ at $z = 1$. Substituting $u = z - 1$ gives $I_+(p) = e^{-1} \int_0^\infty u^p e^{-u}\,du = p!/e$. Substituting $u = 1 - z$ gives $I_-(p) = e^{-1} \int_0^1 u^p e^u\,du$. Repeated integration by parts yields the exact elementary antiderivative
+\[
+\int_0^1 u^p e^u\,du = (-1)^p p! \biggl(1 - e \sum_{j=0}^p \frac{(-1)^j}{j!}\biggr) = (-1)^p \bigl(p! - e \cdot (!p)\bigr),
+\]
+so $I_-(p) = (-1)^p (p!/e - !p)$. Adding $I_+(p) = p!/e$ gives $I_-(p) + I_+(p) = !p$ when $p$ is even (the $p!/e$ terms cancel identically!) and $2p!/e - !p$ when $p$ is odd. Evaluating $!1 = 0$, $!2 = 1$, $!3 = 2$, $!4 = 9$, $!5 = 44$, $!6 = 265$ gives the listed values.
+
+\medskip
+\noindent\emph{Part (ii).} For $p = 1$, Lemma~\ref{lem:sign-cancel}(a) gives $\Phi_1(r) = 2e^{r-1} - 1 \in [2e^{-1} - 1, 1]$ on $[0, 1]$ and $\Phi_1(r) = 1$ on $[1, \infty)$. The minimal $L^\infty$ distance to constants is half the oscillation, $A_1 = \frac{1}{2}(1 - (2e^{-1} - 1)) = 1 - e^{-1}$, attained at $c = e^{-1}$, and $B_1 = A_1 / \ve_0(1)^0 = 1 - e^{-1}$. For $p = 2$, direct integration gives $\Phi_2(r) = e^r \int_r^\infty (z - 1)e^{-z}\,dz = e^r [-z e^{-z}]_r^\infty = r$ for all $r \ge 0$. Since $\int_0^\infty r e^{-r}\,dr = 1$ and $\int_0^\infty (r - 1)^2 e^{-r}\,dr = 1$, we have $A_2 = 1$, $\ve_0(2) = 1$, and $B_2 = 1$.
+
+\medskip
+\noindent\emph{Part (iii).} Let $p > 2$ and put $q := p/(p-1)$, so $q - 1 = 1/(p - 1)$ and $1/q = 1 - 1/p$. First, by \eqref{eq:eps0-def},
+\[
+\ve_0(p)^p = \frac{\Gamma(p + 1)}{e} + O(1) \qquad (p \to \infty),
+\]
+and by Stirling's formula $\Gamma(p + 1)^{1/p} = (p/e)(1 + o(1))$, so
+\begin{equation}
+\label{eq:eps0-pm1-asymp}
+\ve_0(p)^{p-1} = \frac{\ve_0(p)^p}{\ve_0(p)} = \frac{\Gamma(p + 1)/e}{(p/e)(1 + o(1))} = \Gamma(p)\bigl(1 + o(1)\bigr).
+\end{equation}
+Next, split $J_p := \int_0^\infty |\Phi_p(r)|^q e^{-r}\,dr = J_{p,1} + J_{p,2} + J_{p,3}$ over $[0, 1]$, $[1, 1 + p]$, and $[1 + p, \infty)$.
+
+On $[0, 1]$, since $\int_0^1 u^{p-1} e^u\,du < \int_0^1 u e^u\,du = 1 < \Gamma(p)$ for all $p > 2$, we have $\Phi_p(0) = e^{-1}(\Gamma(p) - \int_0^1 u^{p-1}e^u\,du) > 0$, and because $\Phi_p$ is increasing, $0 \le \Phi_p(r) \le \Phi_p(1) = \Gamma(p)$ on $[0, 1]$, giving $0 \le J_{p,1} \le \Gamma(p)^q = o(p \Gamma(p)^q)$.
+
+On $[1, 1 + p]$, substitute $r = 1 + \alpha p$ with $\alpha \in [0, 1]$. For $r \ge 1$, $\Phi_p(r) = e^{r-1} \Gamma(p, r-1) = e^{\alpha p} \Gamma(p)\, P_p(\alpha)$, where $P_p(\alpha) := \Gamma(p, \alpha p)/\Gamma(p) = \mathbb{P}(G_p \ge \alpha p)$ for $G_p \sim \mathrm{Gamma}(p, 1)$. Thus
+\[
+J_{p,2} = p e^{-1} \Gamma(p)^q \int_0^1 e^{\frac{p}{p-1}\alpha}\, P_p(\alpha)^q\,d\alpha.
+\]
+For every fixed $\alpha \in [0, 1)$, $0 \le P_p(\alpha)^q \le 1$ and $P_p(\alpha) \to 1$ as $p \to \infty$ by the weak law of large numbers (as $\E[G_p] = p$ and $\mathrm{Var}(G_p) = p$). By the dominated convergence theorem,
+\begin{equation}
+\label{eq:Jp2-lim}
+\lim_{p \to \infty} \frac{J_{p,2}}{p e^{-1} \Gamma(p)^q} = \int_0^1 e^\alpha\,d\alpha = e - 1.
+\end{equation}
+
+On $[1 + p, \infty)$, substitute $r = 1 + \alpha p$ with $\alpha \ge 1$. For any $\alpha \ge 1$, changing variables $z = 1 + \alpha p + s$ gives
+\[
+\Phi_p(1 + \alpha p) = \int_0^\infty (\alpha p + s)^{p-1} e^{-s}\,ds.
+\]
+We split $[1, \infty)$ at $\alpha_0 = 1 + p^{-1/4}$. On $[1, \alpha_0]$, since $P_p(\alpha) \le 1$,
+\[
+\int_1^{\alpha_0} e^{\frac{p}{p-1}\alpha} P_p(\alpha)^q\,d\alpha \le p^{-1/4} e^{\frac{p}{p-1}\alpha_0} = o(1).
+\]
+On $[\alpha_0, \infty)$, since $(\alpha p + s)^{p-1} = (\alpha p)^{p-1} (1 + s/(\alpha p))^{p-1} \le (\alpha p)^{p-1} e^{s/\alpha}$ and $1 - 1/\alpha \ge 1 - 1/\alpha_0 \ge \frac{1}{2} p^{-1/4}$ for large $p$,
+\[
+\Phi_p(1 + \alpha p) \le (\alpha p)^{p-1} \int_0^\infty e^{-(1 - 1/\alpha)s}\,ds = \frac{(\alpha p)^{p-1}}{1 - 1/\alpha}.
+\]
+Raising to the power $q = p/(p-1)$ and multiplying by $e^{-1 - \alpha p}$ gives
+\[
+\Phi_p(1 + \alpha p)^q e^{-1 - \alpha p} \le e^{-1} \frac{p^p}{(1 - 1/\alpha)^q} \bigl(\alpha e^{-\alpha}\bigr)^p.
+\]
+Using $\alpha e^{-\alpha} \le e^{-1} \exp\bigl(-\frac{(\alpha - 1)^2}{2\alpha}\bigr)$ for all $\alpha \ge 1$ (since $h(\alpha) := \log\alpha - \frac{\alpha^2 - 1}{2\alpha}$ satisfies $h(1) = 0$ and $h'(\alpha) = -\frac{(\alpha-1)^2}{2\alpha^2} \le 0$), together with Stirling's lower bound $\Gamma(p) \ge c_0 (p-1)^{1/2} ((p-1)/e)^{p-1}$ which upon raising to $q = p/(p-1)$ gives $\Gamma(p)^q \ge c_1 p^{1/2} (p/e)^p$ for all $p \ge 3$, we obtain (since $q \le 3/2$ and $(1 - 1/\alpha)^{-q} \le (2 p^{1/4})^{3/2} = 2^{3/2} p^{3/8}$)
+\[
+\frac{p}{p e^{-1} \Gamma(p)^q} \int_{\alpha_0}^\infty \Phi_p(1 + \alpha p)^q e^{-1 - \alpha p}\,d\alpha
+\le C p^{-1/8} \int_{\alpha_0}^\infty \exp\biggl(-p\,\frac{(\alpha - 1)^2}{2\alpha}\biggr) d\alpha = o(1),
+\]
+because on $[\alpha_0, 2]$ the integrand is at most $\exp(-p^{1/2}/4)$ and on $[2, \infty)$ it is at most $\exp(-p\alpha/8)$. Combining $J_{p,1}, J_{p,2}, J_{p,3}$ yields
+\[
+J_p = p e^{-1} (e - 1) \Gamma(p)^q \bigl(1 + o(1)\bigr).
+\]
+Taking the $1/q = (p-1)/p$ power gives
+\[
+\|\Phi_p\|_{L^q(\R_+, e^{-r}dr)} = \bigl(p(1 - e^{-1})\bigr)^{1 - 1/p} \Gamma(p)\bigl(1 + o(1)\bigr) = (1 - e^{-1})\, p\,\Gamma(p)\bigl(1 + o(1)\bigr).
+\]
+Dividing by $p\,\ve_0(p)^{p-1} = p\,\Gamma(p)(1 + o(1))$ from \eqref{eq:eps0-pm1-asymp} establishes \eqref{eq:Bp-limit}.
+\end{proof}
+
+\section{Exact Structural Obstruction to \texorpdfstring{$A_\infty$}{A-infinity} Bellman Duality for \texorpdfstring{$p > 2$}{p > 2}}
+\label{sec:obstruction}
+
+In this section we prove Theorem~\ref{thm:obstruction}. Recall from Slavin and Vasyunin~\cite[Section~2]{sv2017} that for fixed $p > 2$ and every $C > C_0(p)$ (equivalently $\xi = \xi^+(C)$ sufficiently close to $1$), the exact lower Bellman function $\mathbf{b}_{p,C}(0, C) = b_{p,C}(0, C)$ is determined by a pair $(\acr, \bcr)$ with $\bcr \in (0, \frac{p-2}{3p})$ and $\acr \in (-\bcr, -\frac{p-1}{p}\bcr)$ solving two coupled equations. Setting $w := \bcr > 0$, $u := -\acr \in (\frac{p-1}{p}w, w)$, and $S := \frac{1}{\xi} - 1 = \frac{\delta}{\xi}$ (where $\delta = 1 - \xi \downarrow 0$), these equations read:
+\begin{equation}
+\label{eq:sv-F}
+F(-u, w) := (e^w - e^{-u})\bigl(w^p - u^p - p w^{p-1} - p u^{p-1}\bigr) + p(w + u)\bigl(w^{p-1} e^{-u} + u^{p-1} e^w\bigr) = 0,
+\end{equation}
+and the trolleybus matching equation~\cite[(2.11)]{sv2017}
+\begin{equation}
+\label{eq:sv-trolleybus}
+S\, p(p - 1) e^{w S} \xi^{p-1} \Gamma\Bigl(p - 1, \frac{w}{\xi}\Bigr) = D(w) := p\,\frac{w^{p-1} + u^{p-1}}{e^w - e^{-u}}.
+\end{equation}
+At $x = (0, C) \in R_3$, where $u(0, C) = -\xi$, formulas~\cite[(2.14), (2.15), (2.16)]{sv2017} evaluate to
+\begin{align}
+b_{p,C}(0, C) &= \xi^p + \xi\, m_3(-\xi) \nonumber \\
+&= \xi^p - \frac{p}{e}\int_u^\xi t^{p-1} e^{t/\xi}\,dt + \frac{1}{e}\Bigl[e^{(w+u)S} p \xi^p \Gamma\Bigl(p, \frac{w}{\xi}\Bigr) - p\xi\bigl(e^{u/\xi - u - w} w^{p-1} + e^{u/\xi} u^{p-1}\bigr)\Bigr].
+\label{eq:sv-b0C}
+\end{align}
+
+\begin{lemma}[Exact cancellation identity for the Bellman defect]
+\label{lem:exact-defect-id}
+For every $p > 2$ and every $C > C_0(p)$, with $w = \bcr$, $u = -\acr$, $\xi = \xi^+(C)$, and $S = 1/\xi - 1$,
+\begin{align}
+\frac{e}{\xi}\Bigl(b_{p,C}(0, C) - \bigl(\ve_0(p)\xi\bigr)^p\Bigr)
+&= D(w)\,\frac{e^{u S} - e^{-w S}}{S} - p\bigl(w^{p-1} e^{-w/\xi} + u^{p-1} e^{u/\xi}\bigr) \nonumber \\
+&\quad + p(1 + S)\biggl(\int_0^u s^{p-1} e^{s(1+S)}\,ds - \int_0^w s^{p-1} e^{-s(1+S)}\,ds\biggr).
+\label{eq:exact-defect}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Using \eqref{eq:eps0-def}, write
+\[
+\bigl(\ve_0(p)\xi\bigr)^p = \xi^p + \frac{p\xi^p}{e}\biggl(\Gamma(p) - \int_0^1 t^{p-1} e^t\,dt\biggr).
+\]
+Subtracting this from \eqref{eq:sv-b0C}, changing variables $t = \xi \tau$ in $\int_u^\xi t^{p-1} e^{t/\xi}\,dt = \xi^p(\int_0^1 \tau^{p-1} e^\tau\,d\tau - \int_0^{u/\xi} \tau^{p-1} e^\tau\,d\tau)$, and splitting $\Gamma(p) = \Gamma(p, w/\xi) + \int_0^{w/\xi} \tau^{p-1} e^{-\tau}\,d\tau$, we obtain
+\begin{align*}
+e\Bigl(b_{p,C}(0, C) - \bigl(\ve_0(p)\xi\bigr)^p\Bigr)
+&= p\xi^p \bigl(e^{(w+u)S} - 1\bigr)\Gamma\Bigl(p, \frac{w}{\xi}\Bigr)
+- p\xi\bigl(e^{u/\xi - u - w} w^{p-1} + e^{u/\xi} u^{p-1}\bigr) \\
+&\quad + p\xi^p\biggl(\int_0^{u/\xi} \tau^{p-1} e^\tau\,d\tau - \int_0^{w/\xi} \tau^{p-1} e^{-\tau}\,d\tau\biggr).
+\end{align*}
+Now insert the incomplete gamma identity $\Gamma(p, w/\xi) = (p - 1)\Gamma(p - 1, w/\xi) + (w/\xi)^{p-1} e^{-w/\xi}$ into the first term and use \eqref{eq:sv-trolleybus} to replace $p(p - 1)\xi^p \Gamma(p - 1, w/\xi)$ by $(\xi/S) e^{-w S} D(w)$:
+\[
+p\xi^p \bigl(e^{(w+u)S} - 1\bigr)\Gamma\Bigl(p, \frac{w}{\xi}\Bigr)
+= \xi D(w)\,\frac{e^{u S} - e^{-w S}}{S} + p\xi w^{p-1} e^{-w/\xi}\bigl(e^{(w+u)S} - 1\bigr).
+\]
+Since $-w/\xi + (w + u)(1/\xi - 1) = u/\xi - u - w$, the term $+p\xi w^{p-1} e^{u/\xi - u - w}$ cancels identically with $-p\xi e^{u/\xi - u - w} w^{p-1}$. Finally, dividing by $\xi$ and substituting $s = \xi \tau$ (so $\xi^{p-1} \tau^{p-1}\,d\tau = (1/\xi) s^{p-1}\,ds = (1 + S) s^{p-1}\,ds$) yields \eqref{eq:exact-defect}.
+\end{proof}
+
+\begin{lemma}[Small-$w$ asymptotic expansion of the cup boundary]
+\label{lem:cup-asymp}
+Fix $p > 2$. As $w \downarrow 0$, the unique solution $u = u(w) \in (\frac{p-1}{p}w, w)$ of \eqref{eq:sv-F} satisfies $u = w(1 - \eta)$ with
+\begin{equation}
+\label{eq:eta-exp}
+\eta = a_1 w + a_2 w^2 + O_p(w^3), \qquad a_1 = \frac{2}{3(p - 2)}, \qquad a_2 = -\frac{4}{9(p - 2)^2},
+\end{equation}
+and the function $D(w)$ in \eqref{eq:sv-trolleybus} satisfies
+\begin{equation}
+\label{eq:D-exp}
+D(w) = p w^{p-2}\biggl(1 - \frac{1}{3} w - \frac{p}{18(p - 2)} w^2 + O_p(w^3)\biggr).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $u = w(1 - \eta)$ and divide \eqref{eq:sv-F} by $w^{p-1}$ to define the smooth function
+\[
+G(\eta, w) := (e^w - e^{-w(1-\eta)})\bigl(w(1 - (1-\eta)^p) - p(1 + (1-\eta)^{p-1})\bigr) + p w(2 - \eta)\bigl(e^{-w(1-\eta)} + (1-\eta)^{p-1} e^w\bigr).
+\]
+Expanding in powers of $w$ and $\eta$ around $(0, 0)$ (recall $0 < \eta < 1/p$), the terms of total degree $\le 2$ cancel identically. Specifically, writing $\eta = \alpha w$ and expanding $G(\alpha w, w)$ in $w$ yields
+\[
+G(\alpha w, w) = -\frac{2p}{3}\bigl(3(p - 2)\alpha - 2\bigr) w^3 + \frac{p}{3}\bigl(3p(p-2)\alpha^2 - 2(p+2)\alpha\bigr) w^4 + O_p(w^5).
+\]
+More precisely, define $\tilde{G}(\alpha, w) := w^{-3} G(\alpha w, w)$ for $w > 0$, extending smoothly to $w = 0$ with $\tilde{G}(\alpha, 0) = -\frac{2p}{3}(3(p-2)\alpha - 2)$. At $(\alpha, w) = (a_1, 0)$ with $a_1 = 2/(3(p-2))$, we have $\tilde{G}(a_1, 0) = 0$ and $\partial_\alpha \tilde{G}(a_1, 0) = -2p(p-2) \ne 0$. By the implicit function theorem, there is a unique smooth branch $\alpha(w) = a_1 + a_2 w + O_p(w^2)$ solving $\tilde{G}(\alpha(w), w) = 0$ for small $w > 0$; since $u(w)$ is unique in $(\frac{p-1}{p}w, w)$ by~\cite[Lemma~2.2]{sv2017} and $0 < a_1 w < w/p$ for small $w$, this branch coincides with $\eta(w)/w$. Computing the $w^4$ coefficient of $G(a_1 w + a_2 w^2, w) = 0$ gives
+\[
+3(p - 2) a_1^2 p - 2(p + 2) a_1 - 6(p - 2) a_2 = 0,
+\]
+and substituting $a_1 = 2/(3(p-2))$ yields
+\[
+a_2 = \frac{p a_1^2}{2} - \frac{(p+2) a_1}{3(p-2)} = \frac{2p}{9(p-2)^2} - \frac{2(p+2)}{9(p-2)^2} = -\frac{4}{9(p - 2)^2}.
+\]
+Substituting \eqref{eq:eta-exp} into $D(w)/(p w^{p-2}) = w(1 + (1-\eta)^{p-1})/(e^w - e^{-w(1-\eta)})$ gives
+\begin{align*}
+1 + (1 - \eta)^{p-1} &= 2 - (p - 1) a_1 w + \Bigl(\frac{(p-1)(p-2)}{2} a_1^2 - (p-1) a_2\Bigr) w^2 + O_p(w^3), \\
+\frac{e^w - e^{-w(1-\eta)}}{w} &= 2 - a_1 w + \Bigl(\frac{1}{3} + a_1 - a_2\Bigr) w^2 + O_p(w^3).
+\end{align*}
+Taking the quotient and substituting $a_1 = 2/(3(p-2))$ and $a_2 = -4/(9(p-2)^2)$ yields
+\begin{align*}
+\frac{D(w)}{p w^{p-2}} &= 1 - \frac{(p-2)a_1}{2} w + \Bigl(-\frac{1}{6} + \frac{(p-2)^2}{4} a_1^2 - \frac{p-2}{2} a_2 - \frac{a_1}{2}\Bigr) w^2 + O_p(w^3) \\
+&= 1 - \frac{1}{3} w - \frac{p}{18(p - 2)} w^2 + O_p(w^3),
+\end{align*}
+establishing \eqref{eq:D-exp}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:obstruction}]
+Let $E_{\mathrm{norm}}(w, S)$ denote the right-hand side of \eqref{eq:exact-defect}, and split $E_{\mathrm{norm}}(w, S) = E_0(w) + R(w, S)$, where
+\[
+E_0(w) := D(w)(w + u) - p\bigl(w^{p-1} e^{-w} + u^{p-1} e^u\bigr) + p\biggl(\int_0^u s^{p-1} e^s\,ds - \int_0^w s^{p-1} e^{-s}\,ds\biggr)
+\]
+is the $S = 0$ evaluation and $R(w, S) := E_{\mathrm{norm}}(w, S) - E_0(w)$.
+
+\medskip
+\noindent\emph{Step 1 (Expansion of $E_0(w)$).}
+Writing $u = w(1 - \eta)$ with $\eta = a_1 w + a_2 w^2 + O_p(w^3)$ from Lemma~\ref{lem:cup-asymp}, we expand $E_0(w)/w^{p-1}$ through $O(w^2)$:
+\begin{align*}
+&\frac{D(w)(w + u)}{w^{p-1}}
+= p\Bigl(1 - \frac{1}{3} w - \frac{p}{18(p-2)} w^2\Bigr)\bigl(2 - a_1 w - a_2 w^2\bigr) + O_p(w^3) \\
+&\qquad = p\biggl[2 - \Bigl(\frac{2}{3} + a_1\Bigr) w + \Bigl(\frac{a_1}{3} - a_2 - \frac{p}{9(p-2)}\Bigr) w^2\biggr] + O_p(w^3), \\
+&-p\bigl(e^{-w} + (1 - \eta)^{p-1} e^{w(1-\eta)}\bigr) \\
+&\qquad = -p\biggl[2 - (p - 1)a_1 w + \Bigl(1 - p a_1 + \frac{(p-1)(p-2)}{2} a_1^2 - (p-1) a_2\Bigr) w^2\biggr] + O_p(w^3), \\
+&\frac{p}{w^{p-1}}\biggl(\int_0^u s^{p-1} e^s\,ds - \int_0^w s^{p-1} e^{-s}\,ds\biggr) \\
+&\qquad = p\biggl[\frac{(1-\eta)^p - 1}{p} w + \frac{(1-\eta)^{p+1} + 1}{p+1} w^2\biggr] + O_p(w^3)
+= p\biggl[\Bigl(-a_1 + \frac{2}{p+1}\Bigr) w^2\biggr] + O_p(w^3).
+\end{align*}
+Summing the three expansions:
+\begin{itemize}[leftmargin=1.8em]
+\item The $w^0$ coefficient is $2p - 2p = 0$.
+\item The $w^1$ coefficient is $p\bigl(-2/3 - a_1 + (p - 1)a_1\bigr) = p\bigl((p - 2)a_1 - 2/3\bigr) = 0$ because $(p-2)a_1 = 2/3$.
+\item The $w^2$ coefficient is
+\begin{align*}
+c_2(p) &= p\biggl[\frac{a_1}{3} - a_2 - \frac{p}{9(p-2)} - 1 + p a_1 - \frac{(p-1)(p-2)}{2} a_1^2 + (p-1) a_2 - a_1 + \frac{2}{p+1}\biggr] \\
+&= p\biggl[(p - 2)a_2 - \frac{(p-1)(p-2)}{2} a_1^2 + \Bigl(p - \frac{2}{3}\Bigr) a_1 - \frac{p}{9(p-2)} - 1 + \frac{2}{p+1}\biggr].
+\end{align*}
+Substituting $a_1 = 2/(3(p-2))$ and $a_2 = -4/(9(p-2)^2)$ gives
+\[
+(p-2)a_2 - \frac{(p-1)(p-2)}{2}a_1^2 + \Bigl(p - \frac{2}{3}\Bigr)a_1 - \frac{p}{9(p-2)} = \frac{-4 - 2(p-1) + 2(3p-2) - p}{9(p-2)} = \frac{3p - 6}{9(p-2)} = \frac{1}{3},
+\]
+and therefore
+\[
+c_2(p) = p\biggl(\frac{1}{3} - 1 + \frac{2}{p+1}\biggr) = p\biggl(-\frac{2}{3} + \frac{2}{p+1}\biggr) = -\frac{2p(p - 2)}{3(p + 1)}.
+\]
+\end{itemize}
+Hence
+\begin{equation}
+\label{eq:E0-asymp}
+E_0(w) = -\frac{2p(p - 2)}{3(p + 1)}\, w^{p+1} + O_p(w^{p+2}).
+\end{equation}
+
+\medskip
+\noindent\emph{Step 2 (Uniform smallness of $S$-corrections for all $p > 2$).}
+We show that $R(w, S) = O_p(w^{p+1} S)$ as $w, S \downarrow 0$ (which is $o(w^{p+1})$ for every $p > 2$, even when $2 < p \le 3$ where $S \gg w$). Write $R(w, S) = R_1 + R_2 + R_3$ corresponding to the three terms of \eqref{eq:exact-defect}:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item For the first term,
+\[
+\frac{e^{u S} - e^{-w S}}{S} - (w + u) = \frac{u^2 - w^2}{2}\,S + O\bigl((w^3 + u^3) S^2\bigr).
+\]
+Since $u^2 - w^2 = (u - w)(u + w) = O_p(w^3)$ and $D(w) = O_p(w^{p-2})$, we get $R_1 = O_p(w^{p+1} S)$.
+\item For the second term,
+\[
+R_2 = -p\bigl(w^{p-1} e^{-w}(e^{-w S} - 1) + u^{p-1} e^u(e^{u S} - 1)\bigr) = p S\bigl(w^p e^{-w} - u^p e^u\bigr) + O_p(w^{p+1} S^2).
+\]
+Since $w^p e^{-w} - u^p e^u = w^p(1 - w) - w^p(1 - p\eta)(1 + w) + O_p(w^{p+2}) = O_p(w^{p+1})$, we get $R_2 = O_p(w^{p+1} S)$.
+\item For the third term, writing $e^{s(1+S)} = e^s + s S e^s + O(s^2 S^2)$ and $e^{-s(1+S)} = e^{-s} - s S e^{-s} + O(s^2 S^2)$, we have
+\[
+R_3 = p S\biggl(\int_0^u s^{p-1} e^s\,ds - \int_0^w s^{p-1} e^{-s}\,ds\biggr) + p(1+S)S\biggl(\int_0^u s^p e^s\,ds + \int_0^w s^p e^{-s}\,ds\biggr) + O_p(w^{p+2} S^2).
+\]
+The first difference is $\frac{u^p - w^p}{p} + O_p(w^{p+1}) = O_p(w^{p+1})$, and the second sum is $O_p(w^{p+1})$, so $R_3 = O_p(w^{p+1} S)$.
+\end{enumerate}
+Thus $R(w, S) = O_p(w^{p+1} S)$ uniformly for all $p > 2$.
+
+\medskip
+\noindent\emph{Step 3 (Relating $w$ to $\delta = 1 - \xi$).}
+In \eqref{eq:sv-trolleybus}, as $\delta \downarrow 0$ we have $S = \delta/(1-\delta) = \delta(1 + O(\delta))$, $\xi^{p-1} = 1 + O_p(\delta)$, $e^{w S} = 1 + O(w\delta)$, and $\Gamma(p - 1, w/\xi) = \Gamma(p - 1) - O_p(w^{p-1})$. Combined with \eqref{eq:D-exp}, \eqref{eq:sv-trolleybus} becomes
+\[
+\delta\,\Gamma(p)\bigl(1 + O_p(\delta + w^{p-1})\bigr) = w^{p-2}\bigl(1 + O_p(w)\bigr),
+\]
+so $w = \bigl(\Gamma(p)\delta\bigr)^{\frac{1}{p-2}}\bigl(1 + O_p(w + \delta)\bigr)$. Substituting this into \eqref{eq:exact-defect} and \eqref{eq:E0-asymp} (recalling $\xi = 1 - \delta$) yields
+\[
+b_{p,C}(0, C) - \bigl(\ve_0(p)\xi\bigr)^p = \frac{\xi}{e}\bigl(E_0(w) + O_p(w^{p+1} \delta)\bigr)
+= -\frac{2p(p-2)}{3e(p+1)}\,\Gamma(p)^{\frac{p+1}{p-2}}\,\delta^{\frac{p+1}{p-2}} + O_p\bigl(\delta^{\frac{p+2}{p-2}} + \delta^{\frac{p+1}{p-2} + 1}\bigr),
+\]
+proving \eqref{eq:bellman-defect} and \eqref{eq:kappa-p}.
+
+Part (i) is immediate since $\kappa_p > 0$. For part (ii), suppose $\|\varphi\|_{\BMO^p(Q)} = 1$ and one rescales $\tilde{\varphi} = \beta\varphi$ so that the single-interval $A_\infty$ duality bound $\beta^p \le \mathbf{b}_{p,C}(0, C)$ guarantees $[e^{\tilde{\varphi}}]_{A_\infty(Q)} \le C$, and then inserts $\tilde{\varphi}$ into \eqref{eq:slavin-t8} at threshold $\beta\lambda$. Taking the $p$-th root of \eqref{eq:bellman-defect} restricts the rescaling parameter to at most
+\[
+\frac{\beta}{\xi} \le \frac{\mathbf{b}_{p,C}(0, C)^{1/p}}{\xi} = \ve_0(p)\Bigl(1 - c_p \delta^{\frac{p+1}{p-2}} + o\bigl(\delta^{\frac{p+1}{p-2}}\bigr)\Bigr), \qquad c_p := \frac{\kappa_p}{p\,\ve_0(p)^p} > 0,
+\]
+so \eqref{eq:slavin-t8} yields an upper bound no sharper than $\frac{\xi e^{-\xi^-/\xi}}{\xi - \xi^-} \exp\bigl(-\ve_0(p)\lambda + \ve_0(p) c_p(1 + o(1)) \lambda \delta^{\frac{p+1}{p-2}}\bigr)$. From $(1 - \xi^-) e^{\xi^-} = (1 - \xi)e^\xi = 1/C$, as $\delta \downarrow 0$ one has $C = (e\delta)^{-1}(1 + O(\delta))$, $e^{-\xi^-} = C(1 - \xi^-)$, and $-\xi^- = \log(1/\delta) + \log\log(1/\delta) + O(1)$. Hence $e^{-\xi^-/\xi} = (e^{-\xi^-})^{1 + \delta/\xi} = C(1 - \xi^-)(1 + O(\delta \log(1/\delta)))$ and $\xi/(\xi - \xi^-) = (1 - \xi^-)^{-1}(1 + O(\delta))$, so the prefactor in \eqref{eq:slavin-t8} satisfies
+\[
+\frac{\xi e^{-\xi^-/\xi}}{\xi - \xi^-} = C\bigl(1 + O(\delta \log(1/\delta))\bigr) = \frac{1 + O(\delta \log(1/\delta))}{e\delta} \asymp \frac{1}{\delta}.
+\]
+Minimizing $\delta^{-1} \exp\bigl(\ve_0(p) c_p \lambda \delta^{\frac{p+1}{p-2}}\bigr)$ over $\delta > 0$ attains its minimum at $\delta_* \asymp \lambda^{-\frac{p-2}{p+1}}$ (for which the validity condition $\beta\lambda \ge -\xi^- \asymp \log\lambda$ of \eqref{eq:slavin-t8} holds automatically for all large $\lambda$), yielding a best achievable tail bound of order $\delta_*^{-1} e^{-\ve_0(p)\lambda} \asymp \lambda^{\frac{p-2}{p+1}} e^{-\ve_0(p)\lambda}$. This completes the proof of Theorem~\ref{thm:obstruction}.
+\end{proof}
+
+\section{Computational and Formal Verification}
+\label{sec:verification}
+
+To eliminate any possibility of algebraic oversight or floating-point artifact in the numerical constants, asymptotic cancellations, and finite-$C$ obstruction inequalities, the accompanying open-source MIT repository (\url{https://github.com/lluiseriksson/bmo-p-jn-attainment}) provides a five-layer verification suite:
+
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item \textbf{Zero-float exact rational interval certification (\texttt{verify/verify\_zero\_float.py}).}
+An automated AST check confirms \texttt{(0, 0, 0)}: zero floating-point literals, zero \texttt{float} conversions, and zero floating-point library imports (only \texttt{fractions.Fraction} is used). Every exponential evaluation $\exp(x)$ reduces $x = 2^k y$ with explicit precondition \texttt{assert abs(y) < 1} (in fact $|y| < 1/2$) and uses the exact geometric Taylor remainder bound $|R_N(y)| \le |y|^N / (N!(1 - |y|/(N+1)))$ followed by $k$ outward-rounded interval squarings. Every integral $I_p(a) = \int_0^a u^{p-1} e^u\,du$ ($0 \le a \le 1$) uses the exact series tail $0 \le \sum_{k=N}^\infty a^{p+k}/(k!(p+k)) \le a^{p+N}/(N!(p+N)(1 - a/(N+1)))$. For integer $p \in \{3, 4, 5, 6\}$, the certified upper bound on $B_p$ splits $[0, \infty)$ into $[0, 1]$, $[1, R]$, and $[R, \infty)$ using monotonicity $\Phi_p'(r) > 0$ on subintervals and the exact polynomial majorant $\Phi_p(r) \le M_p r^{p-1}$ ($M_p = (p-1)!\sum_{j=0}^{p-1} (j!\,R^{p-1-j})^{-1}$) together with the closed-form tail integral $\int_R^\infty r^p e^{-r}\,dr = e^{-R} p! \sum_{k=0}^p R^k/k!$. The script also verifies the exact truncated power-series cancellations of Lemma~\ref{lem:cup-asymp} and Theorem~\ref{thm:obstruction} over $\mathbb{Q}$ at $8$ distinct rational values $p \in \{5/2, 3, 7/2, 4, 9/2, 5, 11/2, 6\}$, and certifies strictly $\mathbf{b}_{p,C}(0, C) < (\ve_0(p)\xi)^p$ at concrete finite $C > C_0(p)$ for $p \in \{3, 4, 5, 6\}$ via exact interval bracketing of $w_*$, $\bcr$, and $\acr$.
+\item \textbf{60-digit precision cross-verification (\texttt{verify/hp\_check.py}).}
+Using \texttt{mpmath} at 65 decimal digits of working precision, the script independently cross-checks $\ve_0(p)$ against direct quadrature of \eqref{eq:eps0-def} and Proposition~\ref{prop:exact-props}(i) for $p \in \{1, 2, 3, 4, 5, 6, 8, 10\}$, verifies $\Phi_p'(r) > 0$ against central finite differences to $18+$ digits across $p \in \{1.5, 2, 2.5, 3, 4, 6\}$, confirms the asymptotic ratio $\bigl((\ve_0(p)\xi)^p - \mathbf{b}_{p,C}(0,C)\bigr) / \bigl(\kappa_p \delta^{(p+1)/(p-2)}\bigr) \to 1$ of Theorem~\ref{thm:obstruction} across $p \in \{2.5, 3, 3.5, 4, 5, 6\}$, and checks that every high-precision obstruction value lies strictly inside its exact rational enclosure from layer (a).
+\item \textbf{Adversarial test suite (\texttt{tests/test\_verify.py}).}
+Runs under \texttt{pytest -W error} with 8 tests, including five adversarial negative controls: failure of \eqref{eq:jn-weak} above $\ve_0(p)$ on $\varphi^*(t) = \log(1/t)$; failure of \eqref{eq:sign-cancel} when monotonicity of $\tilde{U}$ is violated; certified failure of $\mathbf{b}_{p,C}(0, C) \ge (\ve_0(p)\xi)^p$ for $p \in \{3, 4, 5, 6\}$; breakdown of the $w^3$ cancellation in $F(-u, w)$ when $a_1$ is perturbed away from $2/(3(p-2))$; and sharpness of the $p B$ shift at $X = 0$ in Lemma~\ref{lem:alg-root}.
+\item \textbf{Constructive \texttt{Init}-only Lean~4.36.0 formalization (\texttt{lean/BmoPAttainment.lean}).}
+Compiled with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and axioms audited by \texttt{lean/AuditAxioms.lean} strictly within $\{\texttt{propext}, \texttt{Quot.sound}\}$. It machine-checks 12 theorems: the universal algebraic root bound (Lemma~\ref{lem:alg-root}) for all $p \ge 1$ and its homogeneous rational scaling, the subfactorial recurrence and exact values $!2 = 1$, $!4 = 9$, $!6 = 265$, $!8 = 14833$, the universal discrete shift-averaging telescoping identity (discrete counterpart of Lemma~\ref{lem:shift-id}), the universal discrete summation-by-parts positivity identity (discrete counterpart of Lemma~\ref{lem:sign-cancel}), and the polynomial cancellation and prefactor positivity identities of Theorem~\ref{thm:obstruction}.
+\end{enumerate}
+
+Table~\ref{tab:constants} summarizes the certified constants $\ve_0(p)$, $B_p$, and the Bellman defect certificates across representative exponents $p$.
+
+\begin{table}[ht]
+\centering
+\caption{Exact values and certified bounds for $\ve_0(p)$, $B_p$, and the finite-$C$ Bellman obstruction.}
+\label{tab:constants}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$p$ & $\ve_0(p)^p$ (exact) & $\ve_0(p)$ (approx.) & $B_p$ (HP) & Cert.\ $B_p \le$ & Cert.\ obstruction ($\delta$) \\
+\midrule
+$1$ & $2/e$ & $0.735759$ & $0.632121$ & $0.6322$ & N/A ($p \le 2$) \\
+$2$ & $1$ & $1.000000$ & $1.000000$ & $1.0000$ & $0$ ($p = 2$, exact) \\
+$3$ & $12/e - 2$ & $1.341567$ & $1.727724$ & $1.8875$ & $-4.68 \times 10^{-11}$ ($\delta = 1/500$) \\
+$4$ & $9$ & $1.732051$ & $2.450633$ & $2.7380$ & $-1.96 \times 10^{-8}$ ($\delta = 1/5000$) \\
+$5$ & $240/e - 44$ & $2.134338$ & $3.114919$ & $3.5653$ & $-3.53 \times 10^{-8}$ ($\delta = 1/10^5$) \\
+$6$ & $265$ & $2.534395$ & $3.749823$ & $4.3849$ & $-1.16 \times 10^{-7}$ ($\delta = 1/10^6$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{gj}
+J.~B.~Garnett and P.~W.~Jones,
+\emph{The distance in $\BMO$ to $L^\infty$},
+Ann.\ of Math.\ (2) \textbf{108} (1978), no.~2, 373-393.
+
+\bibitem{iosvz}
+P.~Ivanishvili, N.~N.~Osipov, D.~M.~Stolyarov, V.~I.~Vasyunin, and P.~B.~Zatitskiy,
+\emph{Bellman function for extremal problems in $\BMO$},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{368} (2016), no.~5, 3415-3468.
+
+\bibitem{jn}
+F.~John and L.~Nirenberg,
+\emph{On functions of bounded mean oscillation},
+Comm.\ Pure Appl.\ Math.\ \textbf{14} (1961), 415-426.
+
+\bibitem{klemes}
+I.~Klemes,
+\emph{A mean oscillation inequality},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{93} (1985), no.~3, 497-500.
+
+\bibitem{korenovsky}
+A.~A.~Korenovskii,
+\emph{The connection between mean oscillations and exact exponents of summability of functions},
+Mat.\ Sb.\ \textbf{181} (1990), no.~12, 1721-1727; English transl.\ in Math.\ USSR-Sb.\ \textbf{71} (1992), no.~2, 561-567.
+
+\bibitem{lerner}
+A.~K.~Lerner,
+\emph{The John-Nirenberg inequality with sharp constants},
+C.\ R.\ Math.\ Acad.\ Sci.\ Paris \textbf{351} (2013), no.~11-12, 463-466.
+
+\bibitem{slavin2015}
+L.~Slavin,
+\emph{The John-Nirenberg constant of $\BMO^p$, $1 \le p \le 2$},
+arXiv:1506.04969 (2015).
+
+\bibitem{sv}
+L.~Slavin and V.~Vasyunin,
+\emph{Sharp results in the integral-form John-Nirenberg inequality},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{363} (2011), no.~8, 4135-4169.
+
+\bibitem{sv1}
+L.~Slavin and V.~Vasyunin,
+\emph{Sharp $L^p$ estimates on $\BMO$},
+Indiana Univ.\ Math.\ J.\ \textbf{61} (2012), no.~3, 1051-1110.
+
+\bibitem{sv2017}
+L.~Slavin and V.~Vasyunin,
+\emph{The John-Nirenberg constant of $\BMO^p$, $p > 2$},
+Algebra i Analiz \textbf{28} (2016), no.~2, 72-96; English transl.\ in St.\ Petersburg Math.\ J.\ \textbf{28} (2017), no.~2, 181-196 (arXiv:1601.03848).
+
+\bibitem{vv}
+V.~Vasyunin and A.~Volberg,
+\emph{Sharp constants in the classical weak form of the John-Nirenberg inequality},
+Proc.\ Lond.\ Math.\ Soc.\ (3) \textbf{108} (2014), no.~6, 1417-1434.
+
+\end{thebibliography}
+
+\end{document}
