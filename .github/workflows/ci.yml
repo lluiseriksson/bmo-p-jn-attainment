@@ -68,8 +68,10 @@ jobs:
           from pathlib import Path
 
           src = Path("BmoPAttainment.lean").read_text(encoding="utf-8")
+          code = re.sub(r"/-.*?-/", "", src, flags=re.S)
+          code = re.sub(r"--[^\n]*", "", code)
           for forbidden in (r"\bsorry\b", r"\badmit\b", r"\bnative_decide\b", r"\baxiom\b"):
-              assert not re.search(forbidden, src), f"Forbidden token {forbidden} in BmoPAttainment.lean"
+              assert not re.search(forbidden, code), f"Forbidden token {forbidden} in BmoPAttainment.lean"
 
           allowed = {"propext", "Quot.sound"}
           out = Path("/tmp/axioms.txt").read_text(encoding="utf-8")
